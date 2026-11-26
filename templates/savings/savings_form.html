@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Gastu no Poupa Osan{% endblock %}
+{% block nav_savings %}active{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}// Naran, alvu, data limite no kór{% endblock %}
+
+{% block content %}
+{% include "savings/_styles.html" %}
+<style>
+  .sv-form-card { max-width: 600px; border: 1px solid var(--sv-border); border-radius: var(--sv-radius); background: var(--sv-surface); color: var(--sv-text); box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 14px rgba(16, 24, 40, .04); overflow: hidden; }
+  .sv-form-card * { box-sizing: border-box; }
+  .sv-form-head { padding: 18px 24px; border-bottom: 1px solid var(--sv-border); }
+  .sv-form-head h2 { margin: 0; font-size: 1.05rem; font-weight: 750; }
+  .sv-form-head p { margin: 4px 0 0; color: var(--sv-muted); font-size: .84rem; }
+  .sv-form-body { padding: 24px; }
+  .sv-form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .sv-form-actions .sv-btn { min-height: 44px; padding: 10px 20px; }
+  @media (max-width: 600px) { .sv-form-body { padding: 18px; } .sv-form-actions .sv-btn { flex: 1; } }
+</style>
+
+<section class="sv-form-card">
+  <header class="sv-form-head">
+    <h2>Formuláriu meta</h2>
+    <p>Ita bele troka alvu ka data limite bainhira de'it.</p>
+  </header>
+  <div class="sv-form-body">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="sv-error" style="margin-bottom:14px;">{{ form.non_field_errors }}</div>{% endif %}
+
+      <div class="sv-field">
+        <label for="{{ form.name.id_for_label }}">Naran meta</label>
+        {{ form.name }}
+        {% for e in form.name.errors %}<div class="sv-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="sv-field">
+        <label for="{{ form.target_amount.id_for_label }}">Montante alvu</label>
+        <div class="sv-money"><span>$</span>{{ form.target_amount }}</div>
+        <div class="sv-quick" aria-label="Montante lalais">
+          <button type="button" data-amount="100">$ 100</button><button type="button" data-amount="250">$ 250</button>
+          <button type="button" data-amount="500">$ 500</button><button type="button" data-amount="1000">$ 1000</button>
+        </div>
+        {% for e in form.target_amount.errors %}<div class="sv-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="sv-field">
+        <label for="{{ form.deadline.id_for_label }}">Data limite (opsionál)</label>
+        {{ form.deadline }}
+        <div class="sv-help">Se define data limite, sistema sei kalkula presija poupa hira kada fulan.</div>
+        {% for e in form.deadline.errors %}<div class="sv-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="sv-field">
+        <span class="sv-label">Kór</span>
+        <div class="sv-swatches" role="radiogroup" aria-label="Kór meta">
+          {% for radio in form.color %}
+            <label class="sv-swatch sv-c-{{ radio.data.value }}" title="{{ radio.choice_label }}">
+              <input type="radio" name="{{ radio.data.name }}" value="{{ radio.data.value }}" {% if radio.data.selected %}checked{% endif %}>
+              <span></span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="sv-field">
+        <label for="{{ form.note.id_for_label }}">Nota (opsionál)</label>
+        {{ form.note }}
+        {% for e in form.note.errors %}<div class="sv-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="sv-form-actions">
+        <button type="submit" class="sv-btn sv-btn-primary">Rai meta</button>
+        <a href="{% if goal %}{% url 'savings:detail' goal.pk %}{% else %}{% url 'savings:list' %}{% endif %}" class="sv-btn sv-btn-light">Kansela</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest('[data-amount]');
+    if (!q) return;
+    var input = document.getElementById('{{ form.target_amount.id_for_label }}');
+    input.value = parseFloat(q.dataset.amount).toFixed(2); input.focus();
+  });
+</script>
+{% endblock %}

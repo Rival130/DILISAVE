@@ -1,0 +1,545 @@
+{% extends "base.html" %}
+
+{% block title %}Relatóriu — Gastu no Poupa Osan{% endblock %}
+{% block nav_reports %}active{% endblock %}
+{% block page_title %}Relatóriu{% endblock %}
+{% block page_sub %}// Analiza gastu, rendimentu no poupa osan ho gráfiku no esporta{% endblock %}
+
+{% block content %}
+
+<style>
+  .rp-page {
+    --rp-border: var(--border, #e4e7ec);
+    --rp-surface: var(--surface, #fff);
+    --rp-soft: var(--surface-muted, #f6f7f9);
+    --rp-text: var(--text, #1d2939);
+    --rp-muted: var(--muted, #667085);
+    --rp-green: #16804a; --rp-green-bg: #e6f6ed;
+    --rp-red: #c43232;   --rp-red-bg: #feeceb;
+    --rp-blue: #175cd3;  --rp-blue-bg: #eaf2ff;
+    --rp-radius: 14px;
+    display: flex; flex-direction: column; gap: 20px; color: var(--rp-text);
+  }
+  .rp-page * { box-sizing: border-box; }
+  .rp-page [hidden] { display: none !important; }
+  .rp-results { display: flex; flex-direction: column; gap: 20px; }
+  .rp-page.is-loading .rp-results { opacity: .5; pointer-events: none; transition: opacity .15s; }
+
+  .rp-panel { border: 1px solid var(--rp-border); border-radius: var(--rp-radius); background: var(--rp-surface); box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 14px rgba(16,24,40,.04); overflow: hidden; }
+  .rp-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 16px 20px; border-bottom: 1px solid var(--rp-border); }
+  .rp-panel-head h2 { margin: 0; font-size: 1rem; font-weight: 750; }
+  .rp-panel-head p { margin: 3px 0 0; color: var(--rp-muted); font-size: .82rem; }
+  .rp-panel-body { padding: 18px 20px; }
+
+  /* Filtru */
+  .rp-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 20px; }
+  .rp-group { display: flex; flex-direction: column; gap: 8px; }
+  .rp-group > span { font-size: .8rem; font-weight: 700; color: var(--rp-muted); }
+  .rp-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rp-pill { padding: 8px 14px; border: 1px solid var(--rp-border); border-radius: 99px; background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: .84rem; font-weight: 650; cursor: pointer; transition: background .15s, border-color .15s; }
+  .rp-pill:hover { background: var(--rp-soft); }
+  .rp-pill[aria-pressed="true"] { border-color: var(--rp-green); background: var(--rp-green-bg); color: var(--rp-green); }
+  .rp-dates { display: flex; align-items: center; gap: 10px; }
+  .rp-dates em { color: var(--rp-muted); font-style: normal; font-size: .85rem; }
+  .rp-input { min-height: 42px; padding: 8px 12px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: .9rem; }
+  .rp-input:focus { outline: none; border-color: #25865a; box-shadow: 0 0 0 3px rgba(37,134,90,.14); }
+
+  .rp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 15px; border: 1px solid var(--rp-border); border-radius: 10px; background: var(--rp-surface); color: var(--rp-text); font: inherit; font-size: .86rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s, transform .15s, box-shadow .15s; }
+  .rp-btn:hover { background: var(--rp-soft); transform: translateY(-1px); }
+  .rp-btn svg { width: 17px; height: 17px; }
+  .rp-btn:focus-visible, .rp-pill:focus-visible { outline: 3px solid #84adff; outline-offset: 2px; }
+  .rp-btn.pdf { background: #d92d20; border-color: #d92d20; color: #fff; } .rp-btn.pdf:hover { background: #b42318; }
+  .rp-btn.xls { background: #18794e; border-color: #18794e; color: #fff; } .rp-btn.xls:hover { background: #12633f; }
+
+  .rp-export { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .rp-period { font-size: 1.15rem; font-weight: 780; letter-spacing: -.02em; padding: 7px 14px; border-radius: 10px; background: var(--rp-surface); }
+  .rp-period small { display: block; font-size: .74rem; color: var(--rp-muted); font-weight: 600; letter-spacing: 0; }
+  .rp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* Stats */
+  .rp-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .rp-stat { position: relative; overflow: hidden; padding: 18px 20px; border: 1px solid var(--rp-border); border-radius: var(--rp-radius); background: var(--rp-surface); box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+  .rp-stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--ac, var(--rp-border)); }
+  .rp-stat.income { --ac: var(--rp-green); } .rp-stat.expense { --ac: var(--rp-red); } .rp-stat.balance { --ac: var(--rp-blue); }
+  .rp-stat-label { color: var(--rp-muted); font-size: .82rem; font-weight: 650; }
+  .rp-stat-value { margin-top: 6px; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 780; letter-spacing: -.04em; line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .rp-stat.income .rp-stat-value { color: var(--rp-green); } .rp-stat.expense .rp-stat-value { color: var(--rp-red); }
+  .rp-stat.balance .rp-stat-value { color: var(--rp-blue); } .rp-stat.balance .rp-stat-value.neg { color: var(--rp-red); }
+  .rp-stat-sub { margin-top: 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--rp-muted); font-size: .78rem; }
+  .rp-delta { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; font-weight: 750; font-size: .74rem; }
+  .rp-delta.good { background: var(--rp-green-bg); color: var(--rp-green); } .rp-delta.bad { background: var(--rp-red-bg); color: var(--rp-red); }
+  .rp-stat.mini { padding: 14px 18px; } .rp-stat.mini::before { display: none; }
+  .rp-stat.mini .rp-stat-value { font-size: 1.25rem; color: var(--rp-text); }
+
+  /* Charts */
+  .rp-charts { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; }
+  .rp-donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: center; }
+  .rp-donut { width: 210px; height: 210px; flex: none; }
+  .rp-donut circle.seg { fill: none; stroke-width: 30; transition: opacity .15s, stroke-width .15s; cursor: pointer; }
+  .rp-donut circle.seg.dim { opacity: .25; } .rp-donut circle.seg.on { stroke-width: 36; }
+  .rp-donut text { text-anchor: middle; fill: var(--rp-text); pointer-events: none; }
+  .rp-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 4px; }
+  .rp-legend li { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; font-size: .84rem; cursor: pointer; transition: background .12s; }
+  .rp-legend li:hover, .rp-legend li.on { background: var(--rp-soft); }
+  .rp-legend .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .rp-legend .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+  .rp-legend .pc { color: var(--rp-muted); font-variant-numeric: tabular-nums; font-weight: 700; }
+  .rp-bars-scroll { overflow-x: auto; }
+  .rp-bars { display: block; width: 100%; min-width: 520px; height: auto; }
+  .rp-bars text { font-size: 11px; fill: var(--rp-muted); }
+  .rp-bars .grid { stroke: var(--rp-border); stroke-dasharray: 3 4; }
+  .rp-bars .hit { fill: transparent; cursor: pointer; } .rp-bars .hit:hover { fill: rgba(16,24,40,.05); }
+  .rp-bar-legend { display: flex; gap: 16px; margin-top: 8px; font-size: .8rem; font-weight: 650; color: var(--rp-muted); }
+  .rp-bar-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .rp-tip { position: fixed; z-index: 70; pointer-events: none; padding: 9px 12px; border-radius: 10px; background: #101828; color: #fff; font-size: .8rem; line-height: 1.55; box-shadow: 0 10px 30px rgba(16,24,40,.3); }
+  .rp-tip b { font-weight: 750; }
+
+  /* Tables */
+  .rp-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .rp-table-wrap { overflow-x: auto; }
+  .rp-table { width: 100%; border-collapse: collapse; font-size: .87rem; }
+  .rp-table th { padding: 10px 16px; background: var(--rp-soft); border-bottom: 1px solid var(--rp-border); color: var(--rp-muted); font-size: .72rem; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; text-align: left; white-space: nowrap; }
+  .rp-table td { padding: 12px 16px; border-bottom: 1px solid var(--rp-border); vertical-align: middle; }
+  .rp-table tr:last-child td { border-bottom: 0; }
+  .rp-table .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rp-table .nm { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+  .rp-table .dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .rp-share { display: flex; align-items: center; gap: 10px; min-width: 120px; }
+  .rp-share-bar { flex: 1; height: 8px; border-radius: 99px; background: var(--rp-soft); overflow: hidden; }
+  .rp-share-bar i { display: block; height: 100%; width: var(--w); background: var(--col, var(--rp-green)); border-radius: 99px; }
+  .rp-share span { width: 46px; text-align: right; font-weight: 700; color: var(--rp-muted); font-variant-numeric: tabular-nums; }
+  .c0 { --col:#2f9e44; background:#2f9e44; } .c1 { --col:#1c7ed6; background:#1c7ed6; } .c2 { --col:#d6336c; background:#d6336c; }
+  .c3 { --col:#f08c00; background:#f08c00; } .c4 { --col:#7048e8; background:#7048e8; } .c5 { --col:#0c8599; background:#0c8599; } .c6 { --col:#868e96; background:#868e96; }
+  .rp-share-bar i.c0, .rp-share-bar i.c1, .rp-share-bar i.c2, .rp-share-bar i.c3, .rp-share-bar i.c4, .rp-share-bar i.c5, .rp-share-bar i.c6 { background: var(--col); }
+  .rp-badge { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: .72rem; font-weight: 750; }
+  .rp-badge.ok { background: var(--rp-green-bg); color: var(--rp-green); } .rp-badge.warning { background: #fff3d6; color: #b54708; } .rp-badge.danger { background: var(--rp-red-bg); color: var(--rp-red); }
+  .rp-link { color: var(--rp-blue); font-weight: 700; font-size: .84rem; text-decoration: none; } .rp-link:hover { text-decoration: underline; }
+  .rp-goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--rp-border); }
+  .rp-goal:last-child { border-bottom: 0; } .rp-goal b { font-weight: 700; overflow-wrap: anywhere; } .rp-goal span { color: var(--rp-muted); font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .rp-goal .rp-share-bar { grid-column: 1 / -1; }
+  .rp-mini-row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 8px; }
+  .rp-mini-row div { font-size: .8rem; color: var(--rp-muted); } .rp-mini-row strong { display: block; font-size: 1.05rem; color: var(--rp-text); font-variant-numeric: tabular-nums; }
+
+  .rp-empty { padding: 56px 20px; text-align: center; }
+  .rp-empty-icon { display: grid; place-items: center; width: 60px; height: 60px; margin: 0 auto 16px; border-radius: 18px; background: var(--rp-soft); color: var(--rp-muted); }
+  .rp-empty-icon svg { width: 28px; height: 28px; }
+  .rp-empty h3 { margin: 0 0 8px; font-size: 1.05rem; } .rp-empty p { max-width: 420px; margin: 0 auto; color: var(--rp-muted); font-size: .9rem; line-height: 1.7; }
+
+  @media (max-width: 1100px) { .rp-charts, .rp-cols { grid-template-columns: 1fr; } }
+  @media (max-width: 800px) { .rp-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) {
+    .rp-stats { grid-template-columns: 1fr; gap: 12px; }
+    .rp-panel-head, .rp-panel-body { padding-left: 16px; padding-right: 16px; }
+    .rp-group { width: 100%; min-width: 0; }
+    .rp-dates { width: 100%; } .rp-dates .rp-input { flex: 1; min-width: 0; width: 100%; }
+    .rp-actions { width: 100%; } .rp-actions .rp-btn { flex: 1; }
+    .rp-donut-wrap { flex-direction: column; }
+  }
+  @media (prefers-reduced-motion: reduce) { .rp-page *, .rp-page *::before { transition: none !important; animation: none !important; } }
+
+  @media print {
+    .sidebar, .topbar, .overlay, .rp-filter-panel, .rp-actions, .rp-tip { display: none !important; }
+    body { background: #fff !important; } .main { margin: 0 !important; padding: 0 !important; }
+    .rp-panel, .rp-stat { box-shadow: none !important; break-inside: avoid; }
+    .rp-charts, .rp-cols { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="rp-page" id="rp-page">
+
+  <!-- Filtru periodu -->
+  <section class="rp-panel rp-filter-panel">
+    <div class="rp-panel-body">
+      <form id="rp-filter" class="rp-filter" method="get" action="{% url 'reports:report' %}">
+        <div class="rp-group">
+          <span>Periodu lalais</span>
+          <div class="rp-pills" role="group" aria-label="Periodu lalais">
+            {% for key, label in presets %}
+              <button type="button" class="rp-pill" data-preset="{{ key }}" aria-pressed="{% if preset == key %}true{% else %}false{% endif %}">{{ label }}</button>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="rp-group">
+          <span>Periodu rasik</span>
+          <div class="rp-dates">
+            <input class="rp-input" type="date" name="date_from" id="rp-from" value="{{ start|date:'Y-m-d' }}" aria-label="Husi data">
+            <em>to'o</em>
+            <input class="rp-input" type="date" name="date_to" id="rp-to" value="{{ end|date:'Y-m-d' }}" aria-label="To'o data">
+          </div>
+        </div>
+        <noscript><button type="submit" class="rp-btn">Hatudu</button></noscript>
+      </form>
+    </div>
+  </section>
+
+  <!-- Rezultadu (atualiza automátiku) -->
+  <div class="rp-results" data-swap="results" data-preset="{{ preset }}" data-start="{{ start|date:'Y-m-d' }}" data-end="{{ end|date:'Y-m-d' }}">
+
+    <div class="rp-export">
+      <div class="rp-period">
+        {{ r.label }}
+        <small>{{ r.days }} loron{% if r.compare.has_data %} · kompara ho {{ r.compare.label }}{% endif %}</small>
+      </div>
+      <div class="rp-actions">
+        <a class="rp-btn pdf" href="{% url 'reports:export_pdf' %}?{{ export_qs }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>PDF</a>
+        <a class="rp-btn xls" href="{% url 'reports:export_xlsx' %}?{{ export_qs }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Excel</a>
+        <a class="rp-btn" href="{% url 'reports:export_csv' %}?{{ export_qs }}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>CSV</a>
+        <button type="button" class="rp-btn" id="rp-print">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>Imprime</button>
+      </div>
+    </div>
+
+    {% if r.count == 0 %}
+
+      <section class="rp-panel rp-empty">
+        <div class="rp-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-3"/></svg>
+        </div>
+        <h3>La iha transaksaun iha periodu ne'e</h3>
+        <p>Hili periodu seluk iha leten, ka <a class="rp-link" href="{% url 'transactions:create' %}">aumenta transaksaun foun</a>.</p>
+      </section>
+
+    {% else %}
+
+      <section class="rp-stats" aria-label="Rezumu finanseiru">
+        <article class="rp-stat income">
+          <div class="rp-stat-label">Total Rendimentu</div>
+          <div class="rp-stat-value">$ {{ r.income|floatformat:2 }}</div>
+          <div class="rp-stat-sub">
+            {% if r.compare.income_pct is not None %}
+              <span class="rp-delta {% if r.compare.income_pct >= 0 %}good{% else %}bad{% endif %}">{% if r.compare.income_pct >= 0 %}▲{% else %}▼{% endif %} {{ r.compare.income_pct|floatformat:0 }}%</span> husi periodu molok
+            {% else %}Osan ne'ebé tama{% endif %}
+          </div>
+        </article>
+        <article class="rp-stat expense">
+          <div class="rp-stat-label">Total Gastu</div>
+          <div class="rp-stat-value">$ {{ r.expense|floatformat:2 }}</div>
+          <div class="rp-stat-sub">
+            {% if r.compare.expense_pct is not None %}
+              <span class="rp-delta {% if r.compare.expense_pct > 0 %}bad{% else %}good{% endif %}">{% if r.compare.expense_pct >= 0 %}▲{% else %}▼{% endif %} {{ r.compare.expense_pct|floatformat:0 }}%</span> husi periodu molok
+            {% else %}Osan ne'ebé sai{% endif %}
+          </div>
+        </article>
+        <article class="rp-stat balance">
+          <div class="rp-stat-label">Saldu</div>
+          <div class="rp-stat-value {% if r.balance < 0 %}neg{% endif %}">$ {{ r.balance|floatformat:2 }}</div>
+          <div class="rp-stat-sub">
+            {% if r.savings_rate is not None %}Rasiu poupa: <strong>{{ r.savings_rate|floatformat:1 }}%</strong>{% else %}Rendimentu menus gastu{% endif %}
+          </div>
+        </article>
+        <article class="rp-stat mini"><div class="rp-stat-label">Média gastu kada loron</div><div class="rp-stat-value">$ {{ r.avg_daily_expense|floatformat:2 }}</div></article>
+        <article class="rp-stat mini"><div class="rp-stat-label">Númeru transaksaun</div><div class="rp-stat-value">{{ r.count }}</div></article>
+        <article class="rp-stat mini"><div class="rp-stat-label">Kategoria gastu</div><div class="rp-stat-value">{{ r.expense_cats|length }}</div></article>
+      </section>
+
+      <section class="rp-charts">
+        <div class="rp-panel">
+          <div class="rp-panel-head"><div><h2>Gastu tuir kategoria</h2><p>Pasa mouse iha kategoria atu hare detallu</p></div></div>
+          <div class="rp-panel-body">
+            {% if r.expense_cats %}
+              <div class="rp-donut-wrap">
+                <svg class="rp-donut" id="rp-donut" viewBox="0 0 220 220" role="img" aria-label="Gráfiku gastu tuir kategoria"></svg>
+                <ul class="rp-legend" id="rp-legend"></ul>
+              </div>
+            {% else %}
+              <p class="rp-empty" style="padding:30px 0; color:var(--rp-muted)">La iha gastu iha periodu ne'e.</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="rp-panel">
+          <div class="rp-panel-head"><div><h2>Tendénsia {% if r.granularity == 'loron' %}loron-loron{% else %}fulan-fulan{% endif %}</h2><p>Rendimentu kompara ho gastu</p></div></div>
+          <div class="rp-panel-body">
+            <div class="rp-bars-scroll"><svg class="rp-bars" id="rp-bars" viewBox="0 0 760 270" role="img" aria-label="Gráfiku tendénsia rendimentu no gastu"></svg></div>
+            <div class="rp-bar-legend"><span><i style="background:#2f9e44"></i>Rendimentu</span><span><i style="background:#d6336c"></i>Gastu</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rp-cols">
+        <div class="rp-panel">
+          <div class="rp-panel-head"><h2>Detallu gastu</h2></div>
+          <div class="rp-table-wrap">
+            {% if r.expense_cats %}
+            <table class="rp-table">
+              <thead><tr><th>Kategoria</th><th>Parte</th><th class="r">Montante</th></tr></thead>
+              <tbody>
+                {% for c in r.expense_cats %}
+                  <tr>
+                    <td><span class="nm"><i class="dot {% if forloop.counter0 < 6 %}c{{ forloop.counter0 }}{% else %}c6{% endif %}"></i>{{ c.name }}</span></td>
+                    <td><div class="rp-share"><div class="rp-share-bar"><i class="{% if forloop.counter0 < 6 %}c{{ forloop.counter0 }}{% else %}c6{% endif %}" style="--w: {{ c.pct|floatformat:'1u' }}%"></i></div><span>{{ c.pct|floatformat:0 }}%</span></div></td>
+                    <td class="r"><strong>$ {{ c.amount|floatformat:2 }}</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}<p class="rp-panel-body" style="color:var(--rp-muted)">La iha gastu.</p>{% endif %}
+          </div>
+        </div>
+
+        <div class="rp-panel">
+          <div class="rp-panel-head"><h2>Detallu rendimentu</h2></div>
+          <div class="rp-table-wrap">
+            {% if r.income_cats %}
+            <table class="rp-table">
+              <thead><tr><th>Kategoria</th><th>Parte</th><th class="r">Montante</th></tr></thead>
+              <tbody>
+                {% for c in r.income_cats %}
+                  <tr>
+                    <td><span class="nm">{{ c.name }}</span></td>
+                    <td><div class="rp-share"><div class="rp-share-bar"><i style="--w: {{ c.pct|floatformat:'1u' }}%; --col: var(--rp-green)"></i></div><span>{{ c.pct|floatformat:0 }}%</span></div></td>
+                    <td class="r"><strong>$ {{ c.amount|floatformat:2 }}</strong></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            {% else %}<p class="rp-panel-body" style="color:var(--rp-muted)">La iha rendimentu.</p>{% endif %}
+          </div>
+        </div>
+      </section>
+
+      {% if r.top_expenses %}
+      <section class="rp-panel">
+        <div class="rp-panel-head"><div><h2>Gastu boot 5 liu</h2><p>Transaksaun ho montante aas liu iha periodu ne'e</p></div><a class="rp-link" href="{% url 'transactions:list' %}?date_from={{ start|date:'Y-m-d' }}&amp;date_to={{ end|date:'Y-m-d' }}&amp;type=expense">Hare hotu →</a></div>
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead><tr><th>Data</th><th>Kategoria</th><th>Nota</th><th class="r">Montante</th></tr></thead>
+            <tbody>
+              {% for t in r.top_expenses %}
+                <tr><td>{{ t.date|date:"d/m/Y" }}</td><td>{{ t.category.name }}</td><td style="color:var(--rp-muted)">{{ t.note|default:"—" }}</td><td class="r"><strong style="color:var(--rp-red)">− $ {{ t.amount|floatformat:2 }}</strong></td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if r.budget %}
+      <section class="rp-panel">
+        <div class="rp-panel-head"><div><h2>Orsamentu vs gastu</h2><p>{{ r.label }} · gastu ${{ r.budget.total_spent|floatformat:2 }} husi limite ${{ r.budget.total_limit|floatformat:2 }}</p></div><a class="rp-link" href="{% url 'budgets:list' %}?month={{ r.budget.period }}">Jere orsamentu →</a></div>
+        <div class="rp-table-wrap">
+          <table class="rp-table">
+            <thead><tr><th>Kategoria</th><th>Progresu</th><th class="r">Gastu / Limite</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for b in r.budget.rows %}
+                <tr>
+                  <td><span class="nm">{{ b.budget.category.name }}</span></td>
+                  <td><div class="rp-share"><div class="rp-share-bar"><i style="--w: {{ b.bar }}%; --col: {% if b.status == 'danger' %}var(--rp-red){% elif b.status == 'warning' %}#f79009{% else %}var(--rp-green){% endif %}"></i></div><span>{{ b.pct }}%</span></div></td>
+                  <td class="r">$ {{ b.spent|floatformat:2 }} / $ {{ b.limit|floatformat:2 }}</td>
+                  <td><span class="rp-badge {{ b.status }}">{% if b.status == 'danger' %}Liu limite{% elif b.status == 'warning' %}Besik limite{% else %}Seguru{% endif %}</span></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+
+    {% endif %}
+
+    {% if r.savings.rows %}
+      <section class="rp-panel">
+        <div class="rp-panel-head"><div><h2>Meta poupa osan</h2><p>Progresu to'o agora</p></div><a class="rp-link" href="{% url 'savings:list' %}">Jere meta →</a></div>
+        <div class="rp-panel-body">
+          <div class="rp-mini-row">
+            <div>Osan hamutuk<strong>$ {{ r.savings.total_saved|floatformat:2 }}</strong></div>
+            <div>Total alvu<strong>$ {{ r.savings.total_target|floatformat:2 }}</strong></div>
+            <div>Movimentu iha periodu<strong style="color: {% if r.savings.period_net >= 0 %}var(--rp-green){% else %}var(--rp-red){% endif %}">{% if r.savings.period_net >= 0 %}+{% endif %}$ {{ r.savings.period_net|floatformat:2 }}</strong></div>
+          </div>
+          {% for g in r.savings.rows %}
+            <div class="rp-goal">
+              <b>{{ g.goal.name }}</b><span>$ {{ g.saved|floatformat:2 }} / $ {{ g.target|floatformat:2 }} · {{ g.pct }}%</span>
+              <div class="rp-share-bar"><i style="--w: {{ g.bar }}%; --col: {% if g.completed %}var(--rp-green){% else %}var(--rp-blue){% endif %}"></i></div>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    {{ r.chart|json_script:"rp-data" }}
+  </div>
+</div>
+
+<div class="rp-tip" id="rp-tip" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+  var page = document.getElementById('rp-page');
+  var form = document.getElementById('rp-filter');
+  var tip = document.getElementById('rp-tip');
+  var NS = 'http://www.w3.org/2000/svg';
+  var COLORS = ['#2f9e44', '#1c7ed6', '#d6336c', '#f08c00', '#7048e8', '#0c8599', '#868e96'];
+  var seq = 0, ctrl = null;
+
+  function money(n) { return '$ ' + Number(n).toFixed(2); }
+  function el(name, attrs, parent) {
+    var n = document.createElementNS(NS, name);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function showTip(html, x, y) {
+    tip.innerHTML = html; tip.hidden = false;
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - w - 10, Math.max(10, x + 14)) + 'px';
+    tip.style.top = Math.min(window.innerHeight - h - 10, Math.max(10, y + 14)) + 'px';
+  }
+  function hideTip() { tip.hidden = true; }
+  function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+  /* ───── Donut ───── */
+  function drawDonut(data) {
+    var svg = document.getElementById('rp-donut'), legend = document.getElementById('rp-legend');
+    if (!svg || !legend) return;
+    svg.innerHTML = ''; legend.innerHTML = '';
+    var cats = data.cats || [], total = data.total_expense || 0;
+    if (!cats.length || !total) return;
+    var R = 78, C = 2 * Math.PI * R, cum = 0, segs = [], lis = [];
+
+    var g = el('g', { transform: 'rotate(-90 110 110)' }, svg);
+    cats.forEach(function (c, i) {
+      var frac = c.amount / total, len = Math.max(0, frac * C - (cats.length > 1 ? 2 : 0));
+      var seg = el('circle', { 'class': 'seg', cx: 110, cy: 110, r: R, stroke: COLORS[i % COLORS.length],
+        'stroke-dasharray': len + ' ' + (C - len), 'stroke-dashoffset': -cum * C / total * 1 }, g);
+      seg.setAttribute('stroke-dashoffset', String(-(cum / total) * C));
+      cum += c.amount; segs.push(seg);
+
+      var li = document.createElement('li');
+      li.innerHTML = '<i class="dot" style="background:' + COLORS[i % COLORS.length] + '"></i><span class="nm">' + esc(c.name) + '</span><span class="pc">' + c.pct.toFixed(1) + '%</span>';
+      legend.appendChild(li); lis.push(li);
+
+      function on(e) {
+        segs.forEach(function (s, j) { s.classList.toggle('dim', j !== i); s.classList.toggle('on', j === i); });
+        lis.forEach(function (l, j) { l.classList.toggle('on', j === i); });
+        center.t1.textContent = c.pct.toFixed(1) + '%'; center.t2.textContent = c.name.length > 18 ? c.name.slice(0, 17) + '…' : c.name;
+        if (e && e.clientX !== undefined) showTip('<b>' + esc(c.name) + '</b><br>' + money(c.amount) + ' · ' + c.pct.toFixed(1) + '%', e.clientX, e.clientY);
+      }
+      function off() {
+        segs.forEach(function (s) { s.classList.remove('dim', 'on'); }); lis.forEach(function (l) { l.classList.remove('on'); });
+        center.t1.textContent = money(total); center.t2.textContent = 'Total gastu'; hideTip();
+      }
+      seg.addEventListener('mouseenter', on); seg.addEventListener('mousemove', on); seg.addEventListener('mouseleave', off);
+      li.addEventListener('mouseenter', function () { on(); }); li.addEventListener('mouseleave', off);
+    });
+    var center = {
+      t1: el('text', { x: 110, y: 112, 'font-size': 20, 'font-weight': 800 }, svg),
+      t2: el('text', { x: 110, y: 132, 'font-size': 11, fill: '#667085', style: 'fill:#667085' }, svg)
+    };
+    center.t1.textContent = money(total); center.t2.textContent = 'Total gastu';
+  }
+
+  /* ───── Bar chart ───── */
+  function niceMax(v) {
+    if (v <= 0) return 10;
+    var p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  function drawBars(data) {
+    var svg = document.getElementById('rp-bars');
+    if (!svg) return;
+    svg.innerHTML = '';
+    var s = data.series || [], n = s.length;
+    if (!n) return;
+    var W = 760, H = 270, L = 52, B = 30, T = 12, Rr = 10, pw = W - L - Rr, ph = H - B - T;
+    var max = niceMax(Math.max.apply(null, s.map(function (d) { return Math.max(d.income, d.expense); })));
+    for (var i = 0; i <= 4; i++) {
+      var y = T + ph - ph * i / 4, v = max * i / 4;
+      el('line', { 'class': 'grid', x1: L, x2: W - Rr, y1: y, y2: y }, svg);
+      var t = el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end' }, svg);
+      t.textContent = v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'k' : String(Math.round(v * 100) / 100);
+    }
+    var gw = pw / n, bw = Math.max(2, Math.min(20, gw * 0.34)), step = Math.ceil(n / 14);
+    s.forEach(function (d, k) {
+      var cx = L + gw * k + gw / 2;
+      [['income', '#2f9e44', -bw - 1], ['expense', '#d6336c', 1]].forEach(function (b) {
+        var h = ph * d[b[0]] / max;
+        if (h > 0) el('rect', { x: cx + b[2], y: T + ph - h, width: bw, height: Math.max(1, h), rx: Math.min(3, bw / 2), fill: b[1] }, svg);
+      });
+      if (k % step === 0) { var lb = el('text', { x: cx, y: H - 10, 'text-anchor': 'middle' }, svg); lb.textContent = d.label; }
+      var hit = el('rect', { 'class': 'hit', x: L + gw * k, y: T, width: gw, height: ph }, svg);
+      function show(e) {
+        showTip('<b>' + esc(d.full) + '</b><br><span style="color:#8ee6a4">Rendimentu</span> ' + money(d.income) + '<br><span style="color:#ff9bc0">Gastu</span> ' + money(d.expense), e.clientX, e.clientY);
+      }
+      hit.addEventListener('mouseenter', show); hit.addEventListener('mousemove', show); hit.addEventListener('mouseleave', hideTip);
+    });
+    el('line', { x1: L, x2: W - Rr, y1: T + ph, y2: T + ph, stroke: '#98a2b3', 'stroke-width': 1 }, svg);
+  }
+
+  function renderCharts() {
+    var node = document.getElementById('rp-data');
+    if (!node) return;
+    try { var data = JSON.parse(node.textContent); drawDonut(data); drawBars(data); } catch (e) { /* tinan */ }
+  }
+
+  /* ───── Karega periodu (AJAX) ───── */
+  function results() { return page.querySelector('[data-swap="results"]'); }
+  function syncFromResults() {
+    var r = results();
+    if (!r) return;
+    document.getElementById('rp-from').value = r.dataset.start || '';
+    document.getElementById('rp-to').value = r.dataset.end || '';
+    page.querySelectorAll('[data-preset]').forEach(function (b) {
+      if (b.closest('#rp-filter')) b.setAttribute('aria-pressed', b.dataset.preset === r.dataset.preset ? 'true' : 'false');
+    });
+  }
+  function load(params, push) {
+    if (ctrl) ctrl.abort();
+    ctrl = new AbortController();
+    var mine = ++seq, qs = params.toString(), url = form.getAttribute('action') + (qs ? '?' + qs : '');
+    page.classList.add('is-loading');
+    return fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: ctrl.signal })
+      .then(function (res) {
+        if (res.redirected && /\/login\//.test(res.url)) { window.location.href = res.url; throw 'redirect'; }
+        if (!res.ok) throw new Error(res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        if (mine !== seq) return;
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var fresh = doc.querySelector('[data-swap="results"]');
+        if (!fresh) { window.location.href = url; return; }
+        results().replaceWith(fresh);
+        syncFromResults(); renderCharts();
+        // URL ho tarehin rasik (la uza preset) atu bele salva/kompartilha
+        var shown = new URLSearchParams({ date_from: fresh.dataset.start, date_to: fresh.dataset.end });
+        history[push ? 'pushState' : 'replaceState'](null, '', form.getAttribute('action') + '?' + shown.toString());
+      })
+      .catch(function (e) {
+        if (e === 'redirect' || (e && e.name === 'AbortError')) return;
+        alert('La konsege karega relatóriu. Koko fali.');
+      })
+      .then(function () { if (mine === seq) page.classList.remove('is-loading'); });
+  }
+
+  form.addEventListener('submit', function (e) { e.preventDefault(); applyDates(); });
+  function applyDates() {
+    var f = document.getElementById('rp-from').value, t = document.getElementById('rp-to').value;
+    if (!f && !t) return;
+    var p = new URLSearchParams();
+    if (f) p.set('date_from', f);
+    if (t) p.set('date_to', t);
+    load(p, false);
+  }
+  form.addEventListener('change', function (e) { if (e.target.type === 'date') applyDates(); });
+  form.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-preset]');
+    if (!b) return;
+    load(new URLSearchParams({ preset: b.dataset.preset }), false);
+  });
+
+  page.addEventListener('click', function (e) {
+    if (e.target.closest('#rp-print')) window.print();
+  });
+  window.addEventListener('popstate', function () { load(new URLSearchParams(window.location.search), false); });
+  document.addEventListener('scroll', hideTip, true);
+
+  syncFromResults();
+  renderCharts();
+})();
+</script>
+
+{% endblock %}

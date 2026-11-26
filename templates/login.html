@@ -1,0 +1,347 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tet">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login — Gastu no Poupa Osan</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="icon" type="image/x-icon" href="{% static 'img/nice.jpg' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #111111;
+      --paper: #fffdf5;
+      --yellow: #ffe14d;
+      --pink: #ff6b9d;
+      --blue: #4d9bff;
+      --green: #5be37d;
+      --red: #ff4d4d;
+      --shadow: 6px 6px 0 var(--ink);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      color: var(--ink);
+      background-color: var(--yellow);
+      background-image:
+        linear-gradient(var(--ink) 2px, transparent 2px),
+        linear-gradient(90deg, var(--ink) 2px, transparent 2px);
+      background-size: 48px 48px;
+      background-position: -1px -1px;
+    }
+
+    .wrap {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .sticker {
+      position: absolute;
+      z-index: 2;
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      padding: 6px 10px;
+    }
+
+    .sticker.a {
+      top: -20px;
+      right: -10px;
+      background: var(--pink);
+      transform: rotate(6deg);
+    }
+
+    .sticker.b {
+      bottom: -18px;
+      left: -10px;
+      background: var(--green);
+      transform: rotate(-5deg);
+    }
+
+    .card {
+      position: relative;
+      z-index: 1;
+      background: var(--paper);
+      border: 4px solid var(--ink);
+      box-shadow: 10px 10px 0 var(--ink);
+    }
+
+    .card-head {
+      background: var(--blue);
+      border-bottom: 4px solid var(--ink);
+      padding: 20px 24px;
+    }
+
+    .card-head h1 {
+      font-size: 2rem;
+      line-height: 1;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+    }
+
+    .card-head p {
+      margin-top: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .card-body {
+      padding: 24px;
+    }
+
+    .alert {
+      display: none;
+      background: var(--red);
+      color: #fff;
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 10px 12px;
+      margin-bottom: 20px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+    }
+
+    .input-row {
+      display: flex;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      font: inherit;
+      font-weight: 500;
+      color: var(--ink);
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 0;
+      box-shadow: 4px 4px 0 var(--ink);
+      outline: none;
+      transition: transform .1s, box-shadow .1s, background .1s;
+    }
+
+    input:focus {
+      background: #fff7c2;
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .toggle {
+      margin-left: 10px;
+      padding: 0 14px;
+      font: 700 0.75rem 'Space Mono', monospace;
+      text-transform: uppercase;
+      background: var(--pink);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      cursor: pointer;
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    .toggle:active {
+      transform: translate(4px, 4px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .field-error {
+      display: none;
+      margin-top: 8px;
+      color: var(--red);
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      font: 700 1.1rem 'Space Grotesk', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      background: var(--green);
+      border: 4px solid var(--ink);
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    .btn:hover {
+      background: #7dffa0;
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0 var(--ink);
+    }
+
+    .btn:active {
+      transform: translate(6px, 6px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .foot {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 3px dashed var(--ink);
+      text-align: center;
+      font-weight: 500;
+      font-size: 0.95rem;
+    }
+
+    .foot a {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 2px 8px;
+      color: var(--ink);
+      font-weight: 700;
+      text-decoration: none;
+      background: var(--yellow);
+      border: 3px solid var(--ink);
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform .1s, box-shadow .1s;
+    }
+
+    .foot a:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+
+    :focus-visible {
+      outline: 4px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        box-shadow: 6px 6px 0 var(--ink);
+      }
+
+      .card-head h1 {
+        font-size: 1.6rem;
+      }
+
+      .sticker.a {
+        right: 0;
+      }
+
+      .sticker.b {
+        left: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="wrap">
+
+    <span class="sticker a">Gratis!</span>
+    <span class="sticker b">Osan Seguru</span>
+
+    <section class="card">
+
+      <header class="card-head">
+        <h1>Gastu &amp; Poupa Osan</h1>
+        <p>// Halo login atu kontinua</p>
+      </header>
+
+      <div class="card-body">
+
+        {% if form.non_field_errors %}
+          <div class="alert" id="loginAlert" role="alert" style="display:block">
+            Username ka password la loos.
+          </div>
+        {% endif %}
+
+        <form id="loginForm" method="post" action="{% url 'accounts:login' %}">
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          <div class="field">
+            <label for="id_username">Username</label>
+            {{ form.username }}
+          </div>
+
+          <div class="field">
+            <label for="id_password">Password</label>
+
+            <div class="input-row">
+              {{ form.password }}
+
+              <button
+                type="button"
+                class="toggle"
+                id="togglePw"
+                aria-controls="id_password"
+                aria-label="Hare ka subar password"
+              >
+                Hare
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn">
+            Login →
+          </button>
+
+        </form>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Hare ka subar password
+    (function () {
+      var btn = document.getElementById('togglePw');
+      var input = document.getElementById('id_password');
+
+      btn.addEventListener('click', function () {
+        var hidden = input.type === 'password';
+
+        input.type = hidden ? 'text' : 'password';
+        btn.textContent = hidden ? 'Subar' : 'Hare';
+      });
+    })();
+
+  </script>
+
+</body>
+</html>
+```

@@ -1,0 +1,79 @@
+<script>
+/* Utilidade ne'ebé partilha: toast, konfeti, refresh regiaun ho AJAX */
+window.SV = (function () {
+  var csrfEl = document.querySelector('#sv-csrf input[name="csrfmiddlewaretoken"]');
+  var csrf = csrfEl ? csrfEl.value : '';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function toast(msg, kind) {
+    var box = document.getElementById('sv-toasts');
+    var el = document.createElement('div');
+    el.className = 'sv-toast ' + (kind || 'ok');
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 4200);
+  }
+
+  function confetti() {
+    if (reduce) return;
+    var wrap = document.createElement('div');
+    wrap.className = 'sv-confetti';
+    var colors = ['#16a34a', '#175cd3', '#d6336c', '#e8590c', '#7048e8', '#f5c518'];
+    for (var i = 0; i < 46; i++) {
+      var p = document.createElement('i');
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--d', (1.8 + Math.random() * 1.4) + 's');
+      p.style.setProperty('--delay', (Math.random() * .5) + 's');
+      p.style.setProperty('--r', (Math.random() * 900 - 450) + 'deg');
+      wrap.appendChild(p);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(function () { wrap.remove(); }, 4200);
+  }
+
+  function post(url, data) {
+    return fetch(url, {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+      body: data || null
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; });
+    });
+  }
+
+  /* Troka konteúdu [data-swap] husi pájina foun, laiha reload */
+  function refresh(page, afterSwap) {
+    page.classList.add('is-loading');
+    return fetch(window.location.pathname + window.location.search, {
+      credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (html) {
+      var doc = new DOMParser().parseFromString(html, 'text/html');
+      var fresh = doc.getElementById(page.id);
+      if (!fresh) { window.location.reload(); return; }
+      var keys = function (root) { return Array.prototype.map.call(root.querySelectorAll('[data-swap]'), function (n) { return n.dataset.swap; }).join(); };
+      if (keys(page) !== keys(fresh)) page.innerHTML = fresh.innerHTML;
+      else page.querySelectorAll('[data-swap]').forEach(function (el) {
+        var src = fresh.querySelector('[data-swap="' + el.dataset.swap + '"]');
+        if (src) el.innerHTML = src.innerHTML;
+      });
+      if (afterSwap) afterSwap();
+    })
+    .catch(function () { toast('La konsege atualiza. Koko fali.', 'error'); })
+    .then(function () { page.classList.remove('is-loading'); });
+  }
+
+  /* Montante lalais */
+  document.addEventListener('click', function (e) {
+    var q = e.target.closest('[data-amount]');
+    if (!q) return;
+    var scope = q.closest('form') || document;
+    var input = scope.querySelector('input[name="amount"]') || scope.querySelector('input[name="target_amount"]');
+    if (input) { input.value = parseFloat(q.dataset.amount).toFixed(2); input.focus(); }
+  });
+
+  return { toast: toast, confetti: confetti, post: post, refresh: refresh };
+})();
+</script>

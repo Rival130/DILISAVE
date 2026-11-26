@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% block title %}Perfil — Gastu no Poupa Osan{% endblock %}
+{% block nav_profile %}active{% endblock %}
+{% block page_title %}Perfil{% endblock %}
+{% block page_sub %}// Jere informasaun konta no seguransa{% endblock %}
+
+{% block content %}
+
+<style>
+  .pf-page, .pf-dialog {
+    --pf-border: var(--border, #e4e7ec);
+    --pf-surface: var(--surface, #fff);
+    --pf-soft: var(--surface-muted, #f6f7f9);
+    --pf-text: var(--text, #1d2939);
+    --pf-muted: var(--muted, #667085);
+    --pf-green: #16804a; --pf-green-bg: #e6f6ed;
+    --pf-red: #c43232;   --pf-red-bg: #feeceb;
+    --pf-blue: #175cd3;  --pf-blue-bg: #eaf2ff;
+    --pf-radius: 14px;
+  }
+  .pf-page {
+    display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start;
+    color: var(--pf-text);
+  }
+  .pf-page *, .pf-dialog * { box-sizing: border-box; }
+  .pf-dialog [hidden] { display: none !important; }
+  .pf-page [hidden] { display: none !important; }
+
+  .pf-card { border: 1px solid var(--pf-border); border-radius: var(--pf-radius); background: var(--pf-surface); box-shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 14px rgba(16,24,40,.04); overflow: hidden; scroll-margin-top: 20px; }
+  .pf-card-head { padding: 16px 22px; border-bottom: 1px solid var(--pf-border); }
+  .pf-card-head h2 { margin: 0; font-size: 1.02rem; font-weight: 750; }
+  .pf-card-head p { margin: 3px 0 0; color: var(--pf-muted); font-size: .83rem; }
+  .pf-card-body { padding: 22px; }
+  .pf-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+
+  /* Rezumu (kuana) */
+  .pf-summary { position: sticky; top: 20px; }
+  .pf-hero { padding: 28px 22px 22px; text-align: center; background: linear-gradient(180deg, var(--pf-blue-bg), var(--pf-surface)); }
+  .pf-avatar { display: grid; place-items: center; width: 92px; height: 92px; margin: 0 auto 14px; border-radius: 50%; color: #fff; font-size: 2rem; font-weight: 800; letter-spacing: -.02em; border: 4px solid #fff; box-shadow: 0 6px 18px rgba(16,24,40,.18); }
+  .av0 { background: linear-gradient(135deg, #2f9e44, #12b886); } .av1 { background: linear-gradient(135deg, #1c7ed6, #4c6ef5); }
+  .av2 { background: linear-gradient(135deg, #d6336c, #f06595); } .av3 { background: linear-gradient(135deg, #f08c00, #fd7e14); }
+  .av4 { background: linear-gradient(135deg, #7048e8, #9775fa); } .av5 { background: linear-gradient(135deg, #0c8599, #22b8cf); }
+  .pf-name { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .pf-user { margin-top: 2px; color: var(--pf-muted); font-size: .88rem; font-weight: 600; }
+  .pf-email { margin-top: 8px; font-size: .86rem; overflow-wrap: anywhere; }
+  .pf-meta { display: flex; flex-direction: column; gap: 8px; padding: 16px 22px; border-top: 1px solid var(--pf-border); font-size: .84rem; }
+  .pf-meta div { display: flex; justify-content: space-between; gap: 12px; }
+  .pf-meta span { color: var(--pf-muted); } .pf-meta strong { font-variant-numeric: tabular-nums; text-align: right; }
+  .pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 22px 22px; border-top: 1px solid var(--pf-border); }
+  .pf-stat { padding: 12px 14px; border-radius: 12px; background: var(--pf-soft); border-left: 4px solid var(--c); }
+  .pf-stat b { display: block; font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .pf-stat span { color: var(--pf-muted); font-size: .76rem; font-weight: 650; }
+  .pf-stat.blue { --c: #1c7ed6; } .pf-stat.pink { --c: #d6336c; } .pf-stat.orange { --c: #f08c00; } .pf-stat.green { --c: #2f9e44; }
+  .pf-saved { grid-column: 1 / -1; background: var(--pf-green-bg); border-left-color: var(--pf-green); } .pf-saved b { color: var(--pf-green); }
+
+  /* Form */
+  .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .pf-field { min-width: 0; } .pf-field.full { grid-column: 1 / -1; }
+  .pf-field label { display: block; margin-bottom: 7px; font-size: .85rem; font-weight: 650; }
+  .pf-input { display: block; width: 100%; min-height: 46px; padding: 10px 13px; border: 1px solid var(--pf-border); border-radius: 10px; background: var(--pf-surface); color: var(--pf-text); font: inherit; font-size: .92rem; transition: border-color .15s, box-shadow .15s; }
+  .pf-input:focus { outline: none; border-color: #25865a; box-shadow: 0 0 0 3px rgba(37,134,90,.14); }
+  .pf-input[aria-invalid="true"] { border-color: var(--pf-red); box-shadow: 0 0 0 3px rgba(196,50,50,.12); }
+  .pf-readonly { background: var(--pf-soft); color: var(--pf-muted); cursor: not-allowed; }
+  .pf-error { margin-top: 6px; color: var(--pf-red); font-size: .82rem; font-weight: 650; } .pf-error:empty { display: none; }
+  .pf-formerror { margin-bottom: 18px; padding: 11px 14px; border: 1px solid #fecdca; border-radius: 10px; background: var(--pf-red-bg); color: #912018; font-size: .88rem; font-weight: 650; } .pf-formerror:empty { display: none; }
+  .pf-help { margin-top: 6px; color: var(--pf-muted); font-size: .78rem; }
+  .pf-pw { position: relative; } .pf-pw .pf-input { padding-right: 76px; }
+  .pf-eye { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); padding: 6px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--pf-muted); font: inherit; font-size: .78rem; font-weight: 750; cursor: pointer; } .pf-eye:hover { background: var(--pf-soft); color: var(--pf-text); }
+
+  .pf-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+  .pf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 22px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 750; cursor: pointer; text-decoration: none; transition: background .15s, transform .15s, box-shadow .15s, opacity .15s; }
+  .pf-btn:focus-visible, .pf-eye:focus-visible { outline: 3px solid #84adff; outline-offset: 2px; }
+  .pf-btn-primary { background: #18794e; color: #fff; } .pf-btn-primary:hover:not(:disabled) { background: #12633f; box-shadow: 0 4px 10px rgba(24,121,78,.22); transform: translateY(-1px); }
+  .pf-btn-light { border-color: var(--pf-border); background: var(--pf-surface); color: var(--pf-text); } .pf-btn-light:hover { background: var(--pf-soft); }
+  .pf-btn-danger { background: #d92d20; color: #fff; } .pf-btn-danger:hover:not(:disabled) { background: #b42318; }
+  .pf-btn-outline-danger { border-color: #fda29b; background: var(--pf-surface); color: #b42318; } .pf-btn-outline-danger:hover { background: var(--pf-red-bg); }
+  .pf-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .pf-dirty { color: var(--pf-muted); font-size: .82rem; font-weight: 650; display: inline-flex; align-items: center; gap: 7px; }
+  .pf-dirty::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #f79009; }
+  .pf-saved-ok { color: var(--pf-green); } .pf-saved-ok::before { background: var(--pf-green); }
+
+  /* Password strength */
+  .pf-strength { margin-top: 10px; }
+  .pf-meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .pf-meter i { height: 6px; border-radius: 99px; background: var(--pf-soft); box-shadow: inset 0 0 0 1px var(--pf-border); transition: background .2s; }
+  .pf-meter[data-level="1"] i:nth-child(-n+1) { background: #f04438; } .pf-meter[data-level="2"] i:nth-child(-n+2) { background: #f79009; }
+  .pf-meter[data-level="3"] i:nth-child(-n+3) { background: #84cc16; } .pf-meter[data-level="4"] i { background: #16a34a; }
+  .pf-strength-label { display: flex; justify-content: space-between; margin-top: 6px; font-size: .8rem; font-weight: 700; color: var(--pf-muted); }
+  .pf-rules { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; font-size: .82rem; color: var(--pf-muted); }
+  .pf-rules li { display: flex; align-items: center; gap: 8px; } .pf-rules li::before { content: "○"; font-weight: 900; }
+  .pf-rules li.ok { color: var(--pf-green); font-weight: 650; } .pf-rules li.ok::before { content: "✓"; }
+  .pf-sys { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: var(--pf-soft); color: var(--pf-muted); font-size: .78rem; line-height: 1.6; } .pf-sys ul { margin: 4px 0 0 18px; padding: 0; }
+
+  /* Danger */
+  .pf-danger { border-color: #fecdca; }
+  .pf-danger .pf-card-head { background: #fff6f5; border-bottom-color: #fecdca; } .pf-danger h2 { color: #b42318; }
+  .pf-danger-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+  .pf-danger-row p { margin: 0; max-width: 520px; color: var(--pf-muted); font-size: .88rem; line-height: 1.6; }
+
+  /* Dialog / toast */
+  .pf-dialog { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 0; border: 0; border-radius: 16px; background: #fff; color: #1d2939; box-shadow: 0 24px 60px rgba(16,24,40,.35); }
+  .pf-dialog::backdrop { background: rgba(16,24,40,.55); backdrop-filter: blur(2px); }
+  .pf-dialog[open] { animation: pf-pop .18s ease-out; }
+  @keyframes pf-pop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
+  .pf-dialog-body { padding: 26px 24px 8px; }
+  .pf-dialog-icon { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 14px; border-radius: 50%; background: #feeceb; color: #d92d20; font-size: 1.5rem; font-weight: 900; }
+  .pf-dialog h3 { margin: 0 0 8px; font-size: 1.1rem; text-align: center; }
+  .pf-dialog .lead { margin: 0 0 18px; color: #667085; font-size: .88rem; line-height: 1.6; text-align: center; }
+  .pf-dialog code { padding: 2px 7px; border-radius: 6px; background: #f2f4f7; font-weight: 700; }
+  .pf-dialog-actions { display: flex; gap: 10px; padding: 8px 24px 24px; } .pf-dialog-actions .pf-btn { flex: 1; }
+  .pf-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: 10px; max-width: calc(100vw - 32px); }
+  .pf-toast { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 11px; background: #101828; color: #fff; font-size: .88rem; font-weight: 650; box-shadow: 0 10px 30px rgba(16,24,40,.3); animation: pf-pop .2s ease-out; }
+  .pf-toast.ok::before { content: "✓"; color: #5be37d; font-weight: 900; } .pf-toast.error::before { content: "!"; color: #ff8a80; font-weight: 900; }
+
+  @media (max-width: 1000px) { .pf-page { grid-template-columns: 1fr; } .pf-summary { position: static; } }
+  @media (max-width: 600px) {
+    .pf-grid, .pf-rules { grid-template-columns: 1fr; }
+    .pf-card-body { padding: 18px; } .pf-card-head { padding: 14px 18px; }
+    .pf-actions .pf-btn { width: 100%; } .pf-danger-row .pf-btn { width: 100%; }
+    .pf-toasts { left: 16px; right: 16px; bottom: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pf-page *, .pf-dialog, .pf-toast { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="pf-page" id="pf-page" data-open="{{ open_section|default:'' }}">
+
+  <!-- Rezumu konta -->
+  <aside class="pf-card pf-summary" aria-label="Rezumu konta">
+    <div class="pf-hero">
+      <div class="pf-avatar av{{ avatar_index }}" data-bind="initials" aria-hidden="true">{{ initials }}</div>
+      <h2 class="pf-name" data-bind="name">{{ display_name }}</h2>
+      <div class="pf-user">@{{ user.username }}</div>
+      <div class="pf-email" data-bind="email">{{ user.email|default:"Email seidauk define" }}</div>
+    </div>
+    <div class="pf-meta">
+      <div><span>Membru husi</span><strong>{{ user.date_joined|date:"d/m/Y" }}</strong></div>
+      <div><span>Login ikus</span><strong>{{ user.last_login|date:"d/m/Y H:i"|default:"—" }}</strong></div>
+      {% if stats.last_transaction %}<div><span>Transaksaun ikus</span><strong>{{ stats.last_transaction|date:"d/m/Y" }}</strong></div>{% endif %}
+    </div>
+    {% if stats.items %}
+      <div class="pf-stats">
+        {% for label, value, color in stats.items %}
+          <div class="pf-stat {{ color }}"><b>{{ value }}</b><span>{{ label }}</span></div>
+        {% endfor %}
+        {% if stats.saved is not None %}
+          <div class="pf-stat pf-saved"><b>$ {{ stats.saved|floatformat:2 }}</b><span>Osan poupa hamutuk</span></div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </aside>
+
+  <div class="pf-stack">
+
+    <!-- Informasaun pesoál -->
+    <section class="pf-card" id="pf-sec-info">
+      <header class="pf-card-head"><h2>Informasaun pesoál</h2><p>Naran, email no númeru telemóvel.</p></header>
+      <div class="pf-card-body">
+        <form method="post" id="pf-info-form" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="info">
+          <div class="pf-formerror" data-err="__all__">{{ info_form.non_field_errors|join:" " }}</div>
+
+          <div class="pf-grid">
+            <div class="pf-field full">
+              <label for="pf-username">Username</label>
+              <input class="pf-input pf-readonly" id="pf-username" value="{{ user.username }}" readonly aria-describedby="pf-username-help">
+              <div class="pf-help" id="pf-username-help">Username la bele troka.</div>
+            </div>
+            <div class="pf-field">
+              <label for="{{ info_form.first_name.id_for_label }}">{{ info_form.first_name.label }}</label>
+              {{ info_form.first_name }}
+              <div class="pf-error" data-err="first_name">{% for e in info_form.first_name.errors %}{{ e }} {% endfor %}</div>
+            </div>
+            <div class="pf-field">
+              <label for="{{ info_form.last_name.id_for_label }}">{{ info_form.last_name.label }}</label>
+              {{ info_form.last_name }}
+              <div class="pf-error" data-err="last_name">{% for e in info_form.last_name.errors %}{{ e }} {% endfor %}</div>
+            </div>
+            <div class="pf-field">
+              <label for="{{ info_form.email.id_for_label }}">{{ info_form.email.label }}</label>
+              {{ info_form.email }}
+              <div class="pf-error" data-err="email">{% for e in info_form.email.errors %}{{ e }} {% endfor %}</div>
+            </div>
+            <div class="pf-field">
+              <label for="{{ profile_form.phone.id_for_label }}">{{ profile_form.phone.label }}</label>
+              {{ profile_form.phone }}
+              <div class="pf-error" data-err="phone">{% for e in profile_form.phone.errors %}{{ e }} {% endfor %}</div>
+            </div>
+          </div>
+
+          <div class="pf-actions">
+            <button type="submit" class="pf-btn pf-btn-primary" id="pf-info-save" disabled>Rai mudansa</button>
+            <span class="pf-dirty" id="pf-dirty" hidden>Iha mudansa seidauk rai</span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Troka password -->
+    <section class="pf-card" id="pf-sec-password">
+      <header class="pf-card-head"><h2>Troka password</h2><p>Uza password forte atu proteje ita-nia dadus finanseiru.</p></header>
+      <div class="pf-card-body">
+        <form method="post" id="pf-pw-form" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="action" value="password">
+          <div class="pf-formerror" data-err="__all__">{{ password_form.non_field_errors|join:" " }}</div>
+
+          <div class="pf-grid">
+            <div class="pf-field full">
+              <label for="{{ password_form.old_password.id_for_label }}">{{ password_form.old_password.label }}</label>
+              <div class="pf-pw">{{ password_form.old_password }}<button type="button" class="pf-eye" data-toggle="{{ password_form.old_password.id_for_label }}">Hare</button></div>
+              <div class="pf-error" data-err="old_password">{% for e in password_form.old_password.errors %}{{ e }} {% endfor %}</div>
+            </div>
+            <div class="pf-field">
+              <label for="{{ password_form.new_password1.id_for_label }}">{{ password_form.new_password1.label }}</label>
+              <div class="pf-pw">{{ password_form.new_password1 }}<button type="button" class="pf-eye" data-toggle="{{ password_form.new_password1.id_for_label }}">Hare</button></div>
+              <div class="pf-error" data-err="new_password1">{% for e in password_form.new_password1.errors %}{{ e }} {% endfor %}</div>
+            </div>
+            <div class="pf-field">
+              <label for="{{ password_form.new_password2.id_for_label }}">{{ password_form.new_password2.label }}</label>
+              <div class="pf-pw">{{ password_form.new_password2 }}<button type="button" class="pf-eye" data-toggle="{{ password_form.new_password2.id_for_label }}">Hare</button></div>
+              <div class="pf-error" data-err="new_password2">{% for e in password_form.new_password2.errors %}{{ e }} {% endfor %}</div>
+            </div>
+          </div>
+
+          <div class="pf-strength" aria-live="polite">
+            <div class="pf-meter" id="pf-meter" data-level="0"><i></i><i></i><i></i><i></i></div>
+            <div class="pf-strength-label"><span id="pf-strength-text">Hakerek password foun</span><span id="pf-match" hidden></span></div>
+          </div>
+          <ul class="pf-rules" id="pf-rules">
+            <li data-rule="len">Ba menus 8 karakter</li>
+            <li data-rule="mix">Letra no númeru</li>
+            <li data-rule="case">Letra boot no ki'ik</li>
+            <li data-rule="sym">Símbolu (!@#$…)</li>
+          </ul>
+          {% if password_help %}
+            <div class="pf-sys">Regra husi sistema:<ul>{% for h in password_help %}<li>{{ h }}</li>{% endfor %}</ul></div>
+          {% endif %}
+
+          <div class="pf-actions">
+            <button type="submit" class="pf-btn pf-btn-primary" id="pf-pw-save">Troka password</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Zona perigu -->
+    <section class="pf-card pf-danger" id="pf-sec-danger">
+      <header class="pf-card-head"><h2>Zona perigu</h2><p>Asaun iha ne'e la bele fila fali.</p></header>
+      <div class="pf-card-body">
+        <div class="pf-danger-row">
+          <p>
+            {% if is_last_superuser %}
+              Ita mak <strong>superuser ikus</strong>, entaun konta ne'e la bele hamoos husi pájina ne'e.
+            {% else %}
+              Hamoos konta sei hamoos <strong>transaksaun, kategoria, orsamentu no meta poupa osan</strong> hotu. Ita-boot presija hatama password atu konfirma.
+            {% endif %}
+          </p>
+          <button type="button" class="pf-btn pf-btn-outline-danger" id="pf-open-delete" {% if is_last_superuser %}disabled{% endif %}>Hamoos konta</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Dialog hamoos konta -->
+<dialog class="pf-dialog" id="pf-del-dialog" aria-labelledby="pf-del-title">
+  <form id="pf-del-form" action="{% url 'accounts:delete' %}" method="post" novalidate>
+    {% csrf_token %}
+    <div class="pf-dialog-body">
+      <div class="pf-dialog-icon" aria-hidden="true">!</div>
+      <h3 id="pf-del-title">Hamoos konta ne'e?</h3>
+      <p class="lead">Dadus hotu sei lakon ba loron-loron. Atu konfirma, hakerek username <code>{{ user.username }}</code> no ita-nia password.</p>
+      <div class="pf-formerror" data-err="__all__"></div>
+      <div class="pf-field" style="margin-bottom:14px">
+        <label for="pf-del-confirm">Username</label>
+        <input class="pf-input" id="pf-del-confirm" name="confirm" autocomplete="off" placeholder="{{ user.username }}">
+        <div class="pf-error" data-err="confirm"></div>
+      </div>
+      <div class="pf-field">
+        <label for="pf-del-password">Password</label>
+        <div class="pf-pw"><input class="pf-input" id="pf-del-password" name="password" type="password" autocomplete="current-password"><button type="button" class="pf-eye" data-toggle="pf-del-password">Hare</button></div>
+        <div class="pf-error" data-err="password"></div>
+      </div>
+    </div>
+    <div class="pf-dialog-actions">
+      <button type="button" class="pf-btn pf-btn-light" id="pf-del-cancel">Kansela</button>
+      <button type="submit" class="pf-btn pf-btn-danger" id="pf-del-confirm-btn" disabled>Hamoos konta</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="pf-toasts" id="pf-toasts" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+  var page = document.getElementById('pf-page');
+  var USERNAME = '{{ user.username|escapejs }}';
+
+  function toast(msg, kind) {
+    var box = document.getElementById('pf-toasts'), el = document.createElement('div');
+    el.className = 'pf-toast ' + (kind || 'ok'); el.textContent = msg; box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 4000);
+  }
+
+  function post(form) {
+    var token = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    return fetch(form.getAttribute('action') || window.location.pathname, {
+      method: 'POST', credentials: 'same-origin', body: new FormData(form),
+      headers: { 'X-CSRFToken': token ? token.value : '', 'X-Requested-With': 'XMLHttpRequest' }
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._status = r.status; return j; }); });
+  }
+
+  function clearErrors(form) {
+    form.querySelectorAll('[data-err]').forEach(function (n) { n.textContent = ''; });
+    form.querySelectorAll('[aria-invalid]').forEach(function (n) { n.removeAttribute('aria-invalid'); });
+  }
+  function showErrors(form, errors) {
+    clearErrors(form);
+    var first = null;
+    Object.keys(errors || {}).forEach(function (key) {
+      var box = form.querySelector('[data-err="' + key + '"]');
+      if (box) box.textContent = errors[key].join(' ');
+      var input = form.querySelector('[name="' + key + '"]');
+      if (input) { input.setAttribute('aria-invalid', 'true'); if (!first) first = input; }
+    });
+    if (first) first.focus();
+  }
+  function busy(btn, on, label) {
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = label; btn.disabled = true; }
+    else { btn.textContent = btn.dataset.label || btn.textContent; }
+  }
+
+  /* ───── Informasaun pesoál: dirty tracking + AJAX ───── */
+  var infoForm = document.getElementById('pf-info-form');
+  var saveBtn = document.getElementById('pf-info-save');
+  var dirtyMsg = document.getElementById('pf-dirty');
+  function snapshot() {
+    return ['first_name', 'last_name', 'email', 'phone'].map(function (n) { return (infoForm.elements[n].value || '').trim(); }).join('\u0001');
+  }
+  var baseline = snapshot();
+  function updateDirty() {
+    var dirty = snapshot() !== baseline;
+    saveBtn.disabled = !dirty; dirtyMsg.hidden = !dirty;
+    dirtyMsg.classList.remove('pf-saved-ok'); dirtyMsg.textContent = 'Iha mudansa seidauk rai';
+  }
+  infoForm.addEventListener('input', updateDirty);
+  updateDirty(); dirtyMsg.hidden = true;
+
+  infoForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    busy(saveBtn, true, 'Rai…'); clearErrors(infoForm);
+    post(infoForm).then(function (j) {
+      if (j.ok) {
+        document.querySelector('[data-bind="name"]').textContent = j.name;
+        document.querySelector('[data-bind="initials"]').textContent = j.initials;
+        document.querySelector('[data-bind="email"]').textContent = j.email || 'Email seidauk define';
+        infoForm.elements.email.value = j.email;
+        baseline = snapshot(); busy(saveBtn, false); saveBtn.disabled = true;
+        dirtyMsg.hidden = false; dirtyMsg.classList.add('pf-saved-ok'); dirtyMsg.textContent = 'Rai ona';
+        toast(j.message, 'ok');
+      } else { busy(saveBtn, false); saveBtn.disabled = false; showErrors(infoForm, j.errors); toast('Verifika formuláriu.', 'error'); }
+    }).catch(function () { busy(saveBtn, false); saveBtn.disabled = false; toast('La konsege rai. Koko fali.', 'error'); });
+  });
+
+  /* ───── Password: strength + AJAX ───── */
+  var pwForm = document.getElementById('pf-pw-form');
+  var p1 = pwForm.elements.new_password1, p2 = pwForm.elements.new_password2;
+  var meter = document.getElementById('pf-meter'), sText = document.getElementById('pf-strength-text'), matchEl = document.getElementById('pf-match');
+  var rules = {
+    len: function (v) { return v.length >= 8; },
+    mix: function (v) { return /[A-Za-z]/.test(v) && /\d/.test(v); },
+    'case': function (v) { return /[a-z]/.test(v) && /[A-Z]/.test(v); },
+    sym: function (v) { return /[^A-Za-z0-9]/.test(v); }
+  };
+  var LABELS = ['Hakerek password foun', 'Fraku', 'Médiu', 'Di\'ak', 'Forte'];
+  function evalPw() {
+    var v = p1.value, score = 0;
+    Object.keys(rules).forEach(function (k) {
+      var ok = v.length > 0 && rules[k](v);
+      document.querySelector('[data-rule="' + k + '"]').classList.toggle('ok', ok);
+      if (ok) score++;
+    });
+    if (v.length >= 12 && score < 4) score++;
+    if (!v) score = 0;
+    if (v && !rules.len(v)) score = Math.min(score, 1);
+    score = Math.min(4, score);
+    meter.dataset.level = score; sText.textContent = LABELS[score];
+    if (p2.value) {
+      var same = p1.value === p2.value; matchEl.hidden = false;
+      matchEl.textContent = same ? '✓ Password hanesan' : '✗ La hanesan'; matchEl.style.color = same ? '#16804a' : '#c43232';
+    } else matchEl.hidden = true;
+  }
+  p1.addEventListener('input', evalPw); p2.addEventListener('input', evalPw);
+
+  pwForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var btn = document.getElementById('pf-pw-save');
+    busy(btn, true, 'Troka…'); clearErrors(pwForm);
+    post(pwForm).then(function (j) {
+      busy(btn, false); btn.disabled = false;
+      if (j.ok) { ['old_password', 'new_password1', 'new_password2'].forEach(function (n) { pwForm.elements[n].value = ''; }); evalPw(); toast(j.message, 'ok'); }
+      else { showErrors(pwForm, j.errors); toast('Password la troka. Verifika erru.', 'error'); }
+    }).catch(function () { busy(btn, false); btn.disabled = false; toast('La konsege troka. Koko fali.', 'error'); });
+  });
+
+  /* Hare/Subar password */
+  page.addEventListener('click', function (e) { toggle(e); });
+  document.getElementById('pf-del-dialog').addEventListener('click', function (e) { toggle(e); });
+  function toggle(e) {
+    var b = e.target.closest('[data-toggle]');
+    if (!b) return;
+    var input = document.getElementById(b.dataset.toggle), show = input.type === 'password';
+    input.type = show ? 'text' : 'password'; b.textContent = show ? 'Subar' : 'Hare';
+  }
+
+  /* ───── Hamoos konta ───── */
+  var dlg = document.getElementById('pf-del-dialog'), delForm = document.getElementById('pf-del-form');
+  var delBtn = document.getElementById('pf-del-confirm-btn'), openBtn = document.getElementById('pf-open-delete');
+  function delReady() { delBtn.disabled = !(delForm.elements.confirm.value.trim() === USERNAME && delForm.elements.password.value.length > 0); }
+  delForm.addEventListener('input', delReady);
+  if (openBtn) openBtn.addEventListener('click', function () {
+    if (typeof dlg.showModal !== 'function') { alert('Browser la suporta dialog. Uza browser foun.'); return; }
+    delForm.reset(); clearErrors(delForm); delReady(); dlg.showModal(); delForm.elements.confirm.focus();
+  });
+  document.getElementById('pf-del-cancel').addEventListener('click', function () { dlg.close(); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+  delForm.addEventListener('submit', function (e) {
+    e.preventDefault(); clearErrors(delForm); busy(delBtn, true, 'Hamoos…');
+    post(delForm).then(function (j) {
+      if (j.ok) { window.location.href = j.redirect; return; }
+      busy(delBtn, false); delReady(); showErrors(delForm, j.errors);
+    }).catch(function () { busy(delBtn, false); delReady(); toast('La konsege hamoos. Koko fali.', 'error'); });
+  });
+
+  /* Se server fó erru (la JS), scroll ba seksaun */
+  var open = page.dataset.open;
+  if (open) { var sec = document.getElementById('pf-sec-' + open); if (sec) sec.scrollIntoView({ block: 'start' }); }
+})();
+</script>
+
+{% endblock %}

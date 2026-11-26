@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block nav_dashboard %}active{% endblock %}
+{% block content %}
+  <!-- ===== KONTEÚDU ===== -->
+    <div class="topbar">
+      <button class="burger" id="burger" aria-label="Loke menu">☰</button>
+      <div class="title">
+        <h1>Dashboard</h1>
+        <p>// Rezumu finanseiru hotu-hotu</p>
+      </div>
+      <div class="month">{{ today|date:"F Y"|upper }}</div>
+    </div>
+
+    <!-- Kartaun estatístika -->
+    <section class="grid stats">
+      <div class="card stat c-green">
+        <div class="lbl">Total Rendimentu</div>
+        <div class="val">$ {{ income|floatformat:2 }}</div>
+        <div class="sub">Total akumuladu hotu-hotu</div>
+      </div>
+      <div class="card stat c-red">
+        <div class="lbl">Total Gastu</div>
+        <div class="val">$ {{ expense|floatformat:2 }}</div>
+        <div class="sub">Total akumuladu hotu-hotu</div>
+      </div>
+      <div class="card stat c-blue">
+        <div class="lbl">Saldu</div>
+        <div class="val">$ {{ balance|floatformat:2 }}</div>
+        <div class="sub">Rendimentu − Gastu (hotu-hotu)</div>
+      </div>
+      <div class="card stat c-pink">
+        <div class="lbl">Total Poupa</div>
+        <div class="val">$ {{ savings.total_saved|floatformat:2 }}</div>
+        <div class="sub">Husi meta {{ savings.counts.all }}</div>
+      </div>
+    </section>
+
+    <!-- Gráfiku no Meta -->
+    <section class="grid two">
+      <div class="card">
+        <h2>Tendénsia 6 fulan</h2>
+        <div class="body">
+          <div class="chart">
+            {% for month in chart_rows %}
+              <div class="col" aria-label="{{ month.label }}">
+                <div class="bar in" style="height:{{ month.income_height }}%" title="Rendimentu: $ {{ month.income|floatformat:2 }}"></div>
+                <div class="bar out" style="height:{{ month.expense_height }}%" title="Gastu: $ {{ month.expense|floatformat:2 }}"></div>
+              </div>
+            {% endfor %}
+          </div>
+          <div class="xlab">{% for month in chart_rows %}<span>{{ month.label }}</span>{% endfor %}</div>
+          <div class="legend">
+            <span><i style="background:var(--green)"></i>Rendimentu</span>
+            <span><i style="background:var(--pink)"></i>Gastu</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Meta Poupa Osan</h2>
+        <div class="body">
+          {% for row in goals %}
+            <div class="goal">
+              <div class="row"><span>{{ row.goal.name }}</span><span>{{ row.pct }}%</span></div>
+              <div class="track"><div class="fill" style="width:{{ row.bar }}%;background:var(--{{ row.goal.color }})"></div></div>
+              <div class="meta">$ {{ row.saved|floatformat:2 }} / $ {{ row.target|floatformat:2 }}</div>
+            </div>
+          {% empty %}
+            <p>Seidauk iha meta poupa osan.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <!-- Transaksaun foin -->
+    <section class="card">
+      <h2>Transaksaun foin</h2>
+      <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Data</th><th>Deskrisaun</th><th>Kategoria</th><th>Montante</th></tr></thead>
+          <tbody>
+            {% for transaction in recent_transactions %}
+              <tr>
+                <td>{{ transaction.date|date:"d M" }}</td>
+                <td>{{ transaction.note|default:transaction.category.name }}</td>
+                <td><span class="tag">{{ transaction.category.name }}</span></td>
+                <td class="{% if transaction.type == 'income' %}pos{% else %}neg{% endif %}">
+                  {% if transaction.type == 'income' %}+{% else %}−{% endif %} $ {{ transaction.amount|floatformat:2 }}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4">Seidauk iha transaksaun.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  <script>
+    // Sidebar mobile
+    var body = document.body;
+    document.getElementById('burger').addEventListener('click', function () { body.classList.toggle('open'); });
+    document.getElementById('overlay').addEventListener('click', function () { body.classList.remove('open'); });
+
+  </script>
+
+{% endblock content %}

@@ -1,0 +1,236 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tet">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dashboard — Gastu no Poupa Osan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/x-icon" href="{% static 'img/nice.jpg' %}">
+  <style>
+    :root {
+      --ink:#111; --paper:#fffdf5; --yellow:#ffe14d; --pink:#ff6b9d;
+      --blue:#4d9bff; --green:#5be37d; --red:#ff4d4d; --orange:#ff9f43; --purple:#a78bfa;
+      --side:260px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body {
+      font-family:'Space Grotesk',system-ui,sans-serif; color:var(--ink);
+      background:var(--yellow);
+      background-image:radial-gradient(var(--ink) 1.5px, transparent 1.5px);
+      background-size:24px 24px;
+      min-height:100vh;
+    }
+    a { color:inherit; text-decoration:none; }
+    .mono { font-family:'Space Mono',monospace; }
+
+    /* ===== SIDEBAR ===== */
+    .sidebar {
+      position:fixed; inset:0 auto 0 0; width:var(--side); z-index:30;
+      background:var(--paper); border-right:4px solid var(--ink);
+      display:flex; flex-direction:column; overflow-y:auto;
+      transition:transform .2s;
+    }
+    .brand {
+      background:var(--blue); border-bottom:4px solid var(--ink);
+      padding:20px; font-weight:700; font-size:1.35rem; line-height:1.05;
+      text-transform:uppercase; letter-spacing:-.02em;
+    }
+    .brand small { display:block; margin-top:6px; font:700 .7rem 'Space Mono',monospace; text-transform:none; letter-spacing:0; }
+    .menu { list-style:none; padding:18px 16px; display:flex; flex-direction:column; gap:12px; flex:1; }
+    .menu-label { font:700 .7rem 'Space Mono',monospace; text-transform:uppercase; margin:8px 2px 0; opacity:.7; }
+    .menu a, .menu button {
+      display:flex; align-items:center; gap:12px; width:100%;
+      padding:11px 12px; font:700 .95rem 'Space Grotesk',sans-serif; text-align:left;
+      color:var(--ink); background:#fff; cursor:pointer;
+      border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+      transition:transform .1s, box-shadow .1s, background .1s;
+    }
+    .menu a:hover, .menu button:hover { background:var(--yellow); transform:translate(-2px,-2px); box-shadow:6px 6px 0 var(--ink); }
+    .menu a.active { background:var(--pink); transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
+    .menu svg { width:20px; height:20px; flex:none; stroke:var(--ink); fill:none; stroke-width:2.5; stroke-linecap:square; }
+    .menu .logout { background:var(--red); color:#fff; }
+    .menu .logout svg { stroke:#fff; }
+    .menu .logout:hover { background:#ff7070; }
+    .side-foot { padding:16px; border-top:4px solid var(--ink); }
+
+    /* ===== MAIN ===== */
+    .main { margin-left:var(--side); padding:24px; }
+    .topbar { display:flex; align-items:center; gap:14px; margin-bottom:24px; }
+    .burger {
+      display:none; width:46px; height:46px; background:var(--green); cursor:pointer;
+      border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); font:700 1.3rem 'Space Grotesk';
+    }
+    .burger:active { transform:translate(4px,4px); box-shadow:none; }
+    .title {
+      background:var(--paper); border:4px solid var(--ink); box-shadow:6px 6px 0 var(--ink);
+      padding:10px 18px; flex:1;
+    }
+    .title h1 { font-size:1.6rem; text-transform:uppercase; letter-spacing:-.02em; line-height:1.1; }
+    .title p { font:700 .75rem 'Space Mono',monospace; margin-top:2px; }
+    .month {
+      font:700 .85rem 'Space Mono',monospace; background:var(--orange);
+      border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink); padding:10px 14px; white-space:nowrap;
+    }
+
+    .grid { display:grid; gap:24px; }
+    .stats { grid-template-columns:repeat(4,1fr); margin-bottom:24px; }
+    .card { background:var(--paper); border:4px solid var(--ink); box-shadow:8px 8px 0 var(--ink); }
+    .stat { padding:16px 18px; }
+    .stat .lbl { font:700 .75rem 'Space Mono',monospace; text-transform:uppercase; }
+    .stat .val { font-size:1.9rem; font-weight:700; margin-top:6px; letter-spacing:-.02em; }
+    .stat .sub { font:700 .75rem 'Space Mono',monospace; margin-top:4px; }
+    .c-green { background:var(--green); } .c-red { background:var(--red); color:#fff; }
+    .c-blue { background:var(--blue); } .c-pink { background:var(--pink); }
+
+    .two { grid-template-columns:1.4fr 1fr; margin-bottom:24px; }
+    .card h2 {
+      padding:12px 18px; border-bottom:4px solid var(--ink);
+      font-size:1.05rem; text-transform:uppercase; background:var(--yellow);
+    }
+    .card .body { padding:18px; }
+
+    /* chart */
+    .chart { display:flex; align-items:flex-end; gap:14px; height:220px; border-bottom:4px solid var(--ink); padding:0 4px; }
+    .col { flex:1; display:flex; align-items:flex-end; gap:4px; height:100%; }
+    .bar { flex:1; border:3px solid var(--ink); border-bottom:0; }
+    .bar.in { background:var(--green); } .bar.out { background:var(--pink); }
+    .xlab { display:flex; gap:14px; padding:8px 4px 0; font:700 .72rem 'Space Mono',monospace; }
+    .xlab span { flex:1; text-align:center; }
+    .legend { display:flex; gap:16px; margin-top:14px; font:700 .75rem 'Space Mono',monospace; }
+    .legend i { display:inline-block; width:14px; height:14px; border:3px solid var(--ink); vertical-align:-2px; margin-right:6px; }
+
+    /* goals */
+    .goal + .goal { margin-top:18px; }
+    .goal .row { display:flex; justify-content:space-between; font-weight:700; margin-bottom:6px; font-size:.92rem; }
+    .track { height:26px; background:#fff; border:3px solid var(--ink); }
+    .fill { height:100%; border-right:3px solid var(--ink); }
+    .goal .meta { font:700 .72rem 'Space Mono',monospace; margin-top:5px; }
+
+    /* table */
+    .tbl { width:100%; border-collapse:collapse; }
+    .tbl th { text-align:left; padding:10px 14px; background:var(--ink); color:#fff; font:700 .75rem 'Space Mono',monospace; text-transform:uppercase; }
+    .tbl td { padding:12px 14px; border-bottom:3px solid var(--ink); font-weight:500; }
+    .tbl tr:last-child td { border-bottom:0; }
+    .tbl tr:hover td { background:#fff7c2; }
+    .tag { display:inline-block; padding:2px 8px; border:3px solid var(--ink); font:700 .7rem 'Space Mono',monospace; text-transform:uppercase; background:#fff; }
+    .pos { color:#0a8f2f; font-weight:700; } .neg { color:#d11; font-weight:700; }
+    .scroll { overflow-x:auto; }
+
+    .overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:20; }
+    .logout-dialog {
+      width:min(420px, calc(100% - 32px)); padding:24px;
+      border:4px solid var(--ink); background:var(--paper); color:var(--ink);
+      box-shadow:8px 8px 0 var(--ink);
+    }
+    .logout-dialog::backdrop { background:rgba(0,0,0,.55); }
+    .logout-dialog h2 { margin-bottom:10px; font-size:1.25rem; text-transform:uppercase; }
+    .logout-dialog p { line-height:1.5; }
+    .logout-dialog-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:12px; margin-top:22px; }
+    .logout-dialog-actions button {
+      padding:10px 14px; border:3px solid var(--ink); box-shadow:4px 4px 0 var(--ink);
+      color:var(--ink); font:700 .95rem 'Space Grotesk',sans-serif; cursor:pointer;
+    }
+    .logout-dialog-cancel { background:var(--paper); }
+    .logout-dialog-confirm { background:var(--red); }
+    :focus-visible { outline:4px solid var(--ink); outline-offset:3px; }
+
+    @media (max-width:1100px) { .stats { grid-template-columns:repeat(2,1fr); } .two { grid-template-columns:1fr; } }
+    @media (max-width:860px) {
+      .sidebar { transform:translateX(-100%); box-shadow:none; }
+      body.open .sidebar { transform:none; box-shadow:10px 0 0 var(--ink); }
+      body.open .overlay { display:block; }
+      .main { margin-left:0; padding:16px; }
+      .burger { display:block; }
+      .month { display:none; }
+    }
+    @media (max-width:520px) { .stats { grid-template-columns:1fr; } .title h1 { font-size:1.25rem; } }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="overlay" id="overlay"></div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">Gastu &amp; Poupa Osan<small>// jere osan ho di'ak</small></div>
+
+    <ul class="menu">
+      <li class="menu-label">Menu prinsipal</li>
+      <li><a href="{% url 'home' %}" class="{% block nav_dashboard %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/></svg>Dashboard</a></li>
+      <li><a href="{% url 'transactions:list' %}" class="{% block nav_transactions %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M16 3l4 4-4 4M20 17H4M8 13l-4 4 4 4"/></svg>Transaksaun</a></li>
+      <li><a href="{% url 'transactions:category_list' %}" class="{% block nav_categories %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><path d="M3 3h8l10 10-8 8L3 11z"/><circle cx="7.5" cy="7.5" r="1"/></svg>Kategoria</a></li>
+      <li><a href="{% url 'budgets:list' %}" class="{% block nav_budgets %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><path d="M3 6h18v14H3zM3 10h18M7 15h4"/></svg>Orsamentu</a></li>
+      <li><a href="{% url 'savings:list' %}" class="{% block nav_savings %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Meta Poupa Osan</a></li>
+
+      <li class="menu-label">Seluk</li>
+      <li><a href="{% url 'reports:dashboard' %}" class="{% block nav_reports %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-3"/></svg>Relatóriu</a></li>
+      <li><a href="{% url 'accounts:profile' %}" class="{% block nav_profile %}{% endblock %}">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Perfil</a></li>
+    </ul>
+
+    <div class="side-foot">
+      <form id="logout-form" method="post" action="{% url 'accounts:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="logout menu-btn" style="display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;font:700 .95rem 'Space Grotesk',sans-serif;color:#fff;background:var(--red);cursor:pointer;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);">
+          <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:square"><path d="M9 21H4V3h5M16 7l5 5-5 5M21 12H9"/></svg>Logout</button>
+      </form>
+    </div>
+  </aside>
+
+  <dialog class="logout-dialog" id="logout-confirmation" aria-labelledby="logout-confirmation-title">
+    <h2 id="logout-confirmation-title">Konfirma Logout</h2>
+    <p>Ita-boot hakarak sai duni?</p>
+    <div class="logout-dialog-actions">
+      <button class="logout-dialog-cancel" id="cancel-logout" type="button">Fila fali</button>
+      <button class="logout-dialog-confirm" id="confirm-logout" type="button">Sai</button>
+    </div>
+  </dialog>
+
+  <!-- ===== KONTEÚDU ===== -->
+  <main class="main">
+    {% block content %}{% endblock content %}
+  </main>
+
+  <script>
+    (function () {
+      var logoutForm = document.getElementById('logout-form');
+      var logoutDialog = document.getElementById('logout-confirmation');
+      var confirmLogout = document.getElementById('confirm-logout');
+      var cancelLogout = document.getElementById('cancel-logout');
+
+      if (!logoutForm || !logoutDialog || !confirmLogout || !cancelLogout) {
+        return;
+      }
+
+      logoutForm.addEventListener('submit', function (event) {
+        if (logoutForm.dataset.confirmed === 'true') {
+          delete logoutForm.dataset.confirmed;
+          return;
+        }
+
+        event.preventDefault();
+        logoutDialog.showModal();
+      });
+
+      confirmLogout.addEventListener('click', function () {
+        logoutForm.dataset.confirmed = 'true';
+        logoutDialog.close();
+        logoutForm.requestSubmit();
+      });
+
+      cancelLogout.addEventListener('click', function () {
+        logoutDialog.close();
+      });
+    })();
+  </script>
+</body>
+</html>

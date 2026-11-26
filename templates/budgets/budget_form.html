@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Gastu no Poupa Osan{% endblock %}
+{% block nav_budgets %}active{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}// Define limite gastu ba kategoria iha fulan ida{% endblock %}
+
+{% block content %}
+<style>
+  .bd-form-card {
+    max-width: 580px;
+    border: 1px solid var(--border, #e4e7ec); border-radius: 14px;
+    background: var(--surface, #fff); color: var(--text, #1d2939);
+    box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 14px rgba(16, 24, 40, .04);
+    overflow: hidden;
+  }
+  .bd-form-card * { box-sizing: border-box; }
+  .bd-form-head { padding: 18px 24px; border-bottom: 1px solid var(--border, #e4e7ec); }
+  .bd-form-head h2 { margin: 0; font-size: 1.05rem; font-weight: 750; }
+  .bd-form-head p { margin: 4px 0 0; color: var(--muted, #667085); font-size: .84rem; }
+  .bd-form-body { padding: 24px; }
+  .bd-field { margin-bottom: 20px; }
+  .bd-field label { display: block; margin-bottom: 7px; font-size: .86rem; font-weight: 650; }
+  .bd-input {
+    display: block; width: 100%; min-height: 46px; padding: 10px 13px;
+    border: 1px solid var(--border, #d0d5dd); border-radius: 10px;
+    background: var(--surface, #fff); color: var(--text, #1d2939);
+    font: inherit; font-size: .92rem; transition: border-color .15s, box-shadow .15s;
+  }
+  .bd-input:focus { outline: none; border-color: #25865a; box-shadow: 0 0 0 3px rgba(37, 134, 90, .14); }
+  .bd-money { position: relative; }
+  .bd-money span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted, #667085); font-weight: 700; }
+  .bd-money .bd-input { padding-left: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .bd-help { margin-top: 6px; color: var(--muted, #667085); font-size: .8rem; }
+  .bd-error { margin-top: 7px; color: #c43232; font-size: .84rem; font-weight: 650; }
+  .bd-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .bd-quick button {
+    padding: 5px 12px; border: 1px solid var(--border, #d0d5dd); border-radius: 99px;
+    background: var(--surface, #fff); color: var(--text, #1d2939);
+    font: inherit; font-size: .8rem; font-weight: 650; cursor: pointer;
+  }
+  .bd-quick button:hover { background: var(--surface-muted, #f6f7f9); }
+  .bd-form-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }
+  .bd-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 700; text-decoration: none; cursor: pointer; transition: background .15s; }
+  .bd-btn-primary { background: #18794e; color: #fff; }
+  .bd-btn-primary:hover { background: #12633f; }
+  .bd-btn-light { border-color: var(--border, #d0d5dd); background: var(--surface, #fff); color: var(--text, #1d2939); }
+  .bd-btn-light:hover { background: var(--surface-muted, #f6f7f9); }
+  .bd-warnbox { margin-bottom: 20px; padding: 13px 16px; border: 1px solid #fedf89; border-radius: 10px; background: #fff3d6; color: #93370d; font-size: .88rem; line-height: 1.6; }
+  .bd-warnbox a { font-weight: 700; text-decoration: underline; }
+  @media (max-width: 600px) { .bd-form-body { padding: 18px; } .bd-form-actions .bd-btn { flex: 1; } }
+</style>
+
+<section class="bd-form-card">
+  <header class="bd-form-head">
+    <h2>Formuláriu orsamentu</h2>
+    <p>Orsamentu vale ba fulan ida de'it no kategoria gastu ida.</p>
+  </header>
+
+  <div class="bd-form-body">
+    {% if not has_categories %}
+      <div class="bd-warnbox">
+        Ita seidauk iha kategoria gastu. <a href="{% url 'transactions:category_create' %}">Kria kategoria uluk</a> molok define orsamentu.
+      </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="bd-warnbox">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      <div class="bd-field">
+        <label for="{{ form.category.id_for_label }}">Kategoria gastu</label>
+        {{ form.category }}
+        {% for e in form.category.errors %}<div class="bd-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="bd-field">
+        <label for="{{ form.period.id_for_label }}">Fulan</label>
+        {{ form.period }}
+        {% if form.period.help_text %}<div class="bd-help">{{ form.period.help_text }}</div>{% endif %}
+        {% for e in form.period.errors %}<div class="bd-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="bd-field">
+        <label for="{{ form.limit_amount.id_for_label }}">Limite gastu</label>
+        <div class="bd-money">
+          <span>$</span>
+          {{ form.limit_amount }}
+        </div>
+        <div class="bd-quick" aria-label="Montante lalais">
+          <button type="button" data-amount="10">$ 10</button>
+          <button type="button" data-amount="25">$ 25</button>
+          <button type="button" data-amount="50">$ 50</button>
+          <button type="button" data-amount="100">$ 100</button>
+          <button type="button" data-amount="200">$ 200</button>
+        </div>
+        {% for e in form.limit_amount.errors %}<div class="bd-error">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="bd-form-actions">
+        <button type="submit" class="bd-btn bd-btn-primary">Rai orsamentu</button>
+        <a href="{{ back_url }}" class="bd-btn bd-btn-light">Kansela</a>
+      </div>
+    </form>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('.bd-quick [data-amount]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var input = document.getElementById('{{ form.limit_amount.id_for_label }}');
+      input.value = parseFloat(b.dataset.amount).toFixed(2);
+      input.focus();
+    });
+  });
+</script>
+{% endblock %}

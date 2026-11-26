@@ -1,0 +1,313 @@
+{% extends "base.html" %} 
+{% block title %}{{ title }} — Gastu no Poupa Osan {% endblock %} 
+{% block nav_categories %}active{% endblock %} 
+{% block page_title%}{{ title }}{% endblock %} 
+{% block page_sub %}// Naran no tipu kategoria{% endblock %} 
+
+{% block content %}
+<style>
+  .cat-form-page {
+    --neo-ink: #171717;
+    --neo-paper: #fffdf5;
+    --neo-yellow: #ffe66d;
+    --neo-green: #b8f28b;
+    --neo-pink: #ff9ecb;
+    --neo-blue: #9edcff;
+
+    color: var(--neo-ink);
+    font-family:
+      Inter,
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      sans-serif;
+  }
+
+  .cat-form-page *,
+  .cat-form-page *::before,
+  .cat-form-page *::after {
+    box-sizing: border-box;
+  }
+
+  /* Karta prinsipál */
+  .cat-form-page .neo-form-card {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 3px solid var(--neo-ink);
+    border-radius: 5px;
+    background: var(--neo-paper);
+    box-shadow: 8px 8px 0 var(--neo-ink);
+  }
+
+  /* Header */
+  .cat-form-page .neo-form-header {
+    padding: 23px 25px;
+    border-bottom: 3px solid var(--neo-ink);
+    background: var(--neo-yellow);
+  }
+
+  .cat-form-page .neo-form-header h2 {
+    margin: 0;
+    color: var(--neo-ink);
+    font-size: 1.3rem;
+    font-weight: 900;
+    letter-spacing: -0.035em;
+  }
+
+  .cat-form-page .neo-form-header p {
+    margin: 7px 0 0;
+    color: #353535;
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  /* Korpu formuláriu */
+  .cat-form-page .neo-form-body {
+    padding: 26px;
+  }
+
+  .cat-form-page .neo-form-body form {
+    display: flex;
+    flex-direction: column;
+    gap: 21px;
+  }
+
+  /* Mensajen erro geral */
+  .cat-form-page .neo-error-summary {
+    padding: 14px 16px;
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    background: var(--neo-pink);
+    box-shadow: 4px 4px 0 var(--neo-ink);
+    color: var(--neo-ink);
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.6;
+  }
+
+  .cat-form-page .neo-error-summary ul {
+    margin: 8px 0 0;
+    padding-left: 21px;
+  }
+
+  /* Kampu input */
+  .cat-form-page .neo-field {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .cat-form-page .neo-field label {
+    color: var(--neo-ink);
+    font-size: 0.92rem;
+    font-weight: 850;
+  }
+
+  .cat-form-page .neo-field input,
+  .cat-form-page .neo-field select,
+  .cat-form-page .neo-field textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 47px;
+    padding: 11px 13px;
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--neo-ink);
+    font: inherit;
+    font-size: 0.95rem;
+    box-shadow: 4px 4px 0 var(--neo-ink);
+    transition:
+      box-shadow 0.15s ease,
+      transform 0.15s ease;
+  }
+
+  .cat-form-page .neo-field textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+
+  .cat-form-page .neo-field input:focus,
+  .cat-form-page .neo-field select:focus,
+  .cat-form-page .neo-field textarea:focus {
+    outline: 2px solid transparent;
+    border-color: var(--neo-ink);
+    box-shadow: 5px 5px 0 var(--neo-ink);
+    transform: translate(-1px, -1px);
+  }
+
+  .cat-form-page .neo-field input::placeholder,
+  .cat-form-page .neo-field textarea::placeholder {
+    color: #777;
+  }
+
+  /* Erro iha kada kampu */
+  .cat-form-page .neo-field-error {
+    padding: 9px 11px;
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    background: var(--neo-pink);
+    color: var(--neo-ink);
+    font-size: 0.83rem;
+    font-weight: 750;
+    line-height: 1.5;
+  }
+
+  .cat-form-page .neo-field-error ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  /* Asaun formuláriu */
+  .cat-form-page .neo-form-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 13px;
+    margin-top: 5px;
+    padding-top: 21px;
+    border-top: 2px dashed var(--neo-ink);
+  }
+
+  .cat-form-page .neo-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    color: var(--neo-ink);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 850;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--neo-ink);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease,
+      background 0.12s ease;
+  }
+
+  .cat-form-page .neo-btn-save {
+    background: var(--neo-green);
+  }
+
+  .cat-form-page .neo-btn-save:hover {
+    background: #a4e975;
+  }
+
+  .cat-form-page .neo-btn-cancel {
+    background: var(--neo-blue);
+  }
+
+  .cat-form-page .neo-btn-cancel:hover {
+    background: #7bcfff;
+  }
+
+  .cat-form-page .neo-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 var(--neo-ink);
+  }
+
+  .cat-form-page .neo-btn:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+  }
+
+  .cat-form-page .neo-btn:focus-visible {
+    outline: 3px solid var(--neo-ink);
+    outline-offset: 4px;
+  }
+
+  @media (max-width: 600px) {
+    .cat-form-page .neo-form-card {
+      box-shadow: 5px 5px 0 var(--neo-ink);
+    }
+
+    .cat-form-page .neo-form-header {
+      padding: 19px;
+    }
+
+    .cat-form-page .neo-form-body {
+      padding: 20px;
+    }
+
+    .cat-form-page .neo-form-actions {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    .cat-form-page .neo-btn {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cat-form-page *,
+    .cat-form-page *::before,
+    .cat-form-page *::after {
+      transition: none !important;
+    }
+  }
+</style>
+
+<div class="cat-form-page">
+  <section class="neo-form-card">
+    <header class="neo-form-header">
+      <h2>Formuláriu Kategoria</h2>
+      <p>
+        Prenxe informasaun kategoria atu organiza ita nia gastu no rendimentu.
+      </p>
+    </header>
+
+    <div class="neo-form-body">
+      <form method="post" novalidate>
+        {% csrf_token %} {% if form.non_field_errors %}
+        <div class="neo-error-summary" role="alert">
+          <strong>La konsege rai dadus.</strong>
+          {{ form.non_field_errors }}
+        </div>
+        {% endif %} {% for field in form %}
+        <div class="neo-field">
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }} {% if field.field.required %}
+            <span aria-hidden="true">*</span>
+            {% endif %}
+          </label>
+
+          {{ field }} {% if field.help_text %}
+          <small>{{ field.help_text }}</small>
+          {% endif %} {% for error in field.errors %}
+          <div class="neo-field-error" role="alert">{{ error }}</div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+
+        <div class="neo-form-actions">
+          <button type="submit" class="neo-btn neo-btn-save">
+            <span aria-hidden="true">✓</span>
+            Rai
+          </button>
+
+          <a
+            href="{% url 'transactions:category_list' %}"
+            class="neo-btn neo-btn-cancel"
+          >
+            <span aria-hidden="true">←</span>
+            Kansela
+          </a>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

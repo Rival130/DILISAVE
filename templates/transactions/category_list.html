@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}Kategoria — Gastu no Poupa Osan{% endblock %}
+{% block nav_categories %}active{% endblock %}
+{% block page_title %}Kategoria{% endblock %}
+{% block page_sub %}// Jere kategoria gastu no rendimentu{% endblock %}
+
+{% block content %}
+<style>
+  .cat-page {
+    --neo-ink: #171717;
+    --neo-paper: #fffdf5;
+    --neo-yellow: #ffe66d;
+    --neo-green: #b8f28b;
+    --neo-pink: #ff9ecb;
+    --neo-blue: #9edcff;
+    color: var(--neo-ink);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+  .cat-page *, .cat-page *::before, .cat-page *::after { box-sizing: border-box; }
+  .cat-page .cat-toolbar { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:12px; }
+  .cat-page .cat-btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    min-height:42px; padding:10px 16px; border:2px solid var(--neo-ink);
+    border-radius:4px; background:var(--neo-green); color:var(--neo-ink);
+    font-size:.9rem; font-weight:850; text-decoration:none;
+    box-shadow:4px 4px 0 var(--neo-ink);
+    transition:transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .cat-page .cat-btn:hover { transform:translate(2px,2px); box-shadow:2px 2px 0 var(--neo-ink); background:#a5e978; }
+  .cat-page .cat-btn:active { transform:translate(4px,4px); box-shadow:none; }
+  .cat-page .cat-btn:focus-visible { outline:3px solid var(--neo-blue); outline-offset:3px; }
+  .cat-page .cat-btn-blue { background:var(--neo-blue); }
+  .cat-page .cat-btn-blue:hover { background:#7bcfff; }
+  .cat-page .cat-btn-red { background:var(--neo-pink); }
+  .cat-page .cat-btn-red:hover { background:#ff82bb; }
+  .cat-page .cat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; align-items:start; }
+  .cat-page .cat-card { min-width:0; overflow:hidden; border:3px solid var(--neo-ink); border-radius:5px; background:var(--neo-paper); box-shadow:7px 7px 0 var(--neo-ink); }
+  .cat-page .cat-card-head { padding:20px 22px; border-bottom:3px solid var(--neo-ink); background:var(--neo-yellow); }
+  .cat-page .cat-card.income .cat-card-head { background:var(--neo-green); }
+  .cat-page .cat-card-head h2 { margin:0; color:var(--neo-ink); font-size:1.15rem; font-weight:900; letter-spacing:-.025em; }
+  .cat-page .cat-card-head p { margin:6px 0 0; color:#353535; font-size:.86rem; line-height:1.5; }
+  .cat-page .cat-card-body { padding:0; }
+  .cat-page .cat-table-wrap { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .cat-page .cat-table { width:100%; min-width:0; border-collapse:collapse; text-align:left; font-size:.88rem; }
+  .cat-page .cat-table td { padding:16px 14px; border-bottom:2px solid var(--neo-ink); color:var(--neo-ink); vertical-align:middle; }
+  .cat-page .cat-table tr:last-child td { border-bottom:none; }
+  .cat-page .cat-table tbody tr:hover { background:#fff4bd; }
+  .cat-page .cat-tag { display:inline-flex; align-items:center; max-width:100%; padding:6px 10px; border:2px solid var(--neo-ink); border-radius:4px; color:var(--neo-ink); font-size:.8rem; font-weight:850; overflow-wrap:anywhere; }
+  .cat-page .cat-tag.expense { background:var(--neo-pink); }
+  .cat-page .cat-tag.income { background:var(--neo-green); }
+  .cat-page .cat-total { font-size:.83rem; font-weight:750; white-space:nowrap; }
+  .cat-page .cat-actions { display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; }
+  .cat-page .cat-btn-sm { min-height:34px; padding:6px 10px; font-size:.78rem; box-shadow:3px 3px 0 var(--neo-ink); }
+  .cat-page .cat-empty { padding:34px 22px; color:var(--neo-ink); font-size:.9rem; font-weight:650; line-height:1.7; }
+  .cat-page .cat-empty-icon { display:grid; place-items:center; width:46px; height:46px; margin-bottom:14px; border:2px solid var(--neo-ink); border-radius:4px; background:var(--neo-blue); box-shadow:4px 4px 0 var(--neo-ink); font-size:22px; }
+  @media (max-width:800px) { .cat-page .cat-grid { grid-template-columns:1fr; gap:20px; } }
+  @media (max-width:520px) {
+    .cat-page { gap:20px; }
+    .cat-page .cat-card { box-shadow:4px 4px 0 var(--neo-ink); }
+    .cat-page .cat-card-head { padding:17px; }
+    .cat-page .cat-table td { padding:12px 10px; }
+    .cat-page .cat-actions { justify-content:flex-start; }
+    .cat-page .cat-btn-sm { min-height:32px; padding:5px 8px; }
+    .cat-page .cat-toolbar .cat-btn { width:100%; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .cat-page *, .cat-page *::before, .cat-page *::after { transition:none !important; }
+  }
+</style>
+
+<div class="cat-page">
+  <div class="cat-toolbar">
+    <a href="{% url 'transactions:category_create' %}" class="cat-btn">
+      <span aria-hidden="true">+</span> Aumenta Kategoria
+    </a>
+  </div>
+
+  <div class="cat-grid">
+    <section class="cat-card expense">
+      <header class="cat-card-head">
+        <h2>Gastu</h2>
+        <p>Kategoria atu organiza no kontrola osan ne'ebé sai.</p>
+      </header>
+      <div class="cat-card-body">
+        {% if expense_categories %}
+          <div class="cat-table-wrap">
+            <table class="cat-table"><tbody>
+              {% for c in expense_categories %}
+                <tr>
+                  <td><span class="cat-tag expense">{{ c.name }}</span></td>
+                  <td class="cat-total">{{ c.total }} transaksaun</td>
+                  <td><div class="cat-actions">
+                    <a href="{% url 'transactions:category_update' c.pk %}" class="cat-btn cat-btn-blue cat-btn-sm">Edita</a>
+                    <a href="{% url 'transactions:category_delete' c.pk %}" class="cat-btn cat-btn-red cat-btn-sm">Hamoos</a>
+                  </div></td>
+                </tr>
+              {% endfor %}
+            </tbody></table>
+          </div>
+        {% else %}
+          <div class="cat-empty"><div class="cat-empty-icon" aria-hidden="true">−</div>Seidauk iha kategoria gastu.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="cat-card income">
+      <header class="cat-card-head">
+        <h2>Rendimentu</h2>
+        <p>Kategoria atu rejista osan ne'ebé tama.</p>
+      </header>
+      <div class="cat-card-body">
+        {% if income_categories %}
+          <div class="cat-table-wrap">
+            <table class="cat-table"><tbody>
+              {% for c in income_categories %}
+                <tr>
+                  <td><span class="cat-tag income">{{ c.name }}</span></td>
+                  <td class="cat-total">{{ c.total }} transaksaun</td>
+                  <td><div class="cat-actions">
+                    <a href="{% url 'transactions:category_update' c.pk %}" class="cat-btn cat-btn-blue cat-btn-sm">Edita</a>
+                    <a href="{% url 'transactions:category_delete' c.pk %}" class="cat-btn cat-btn-red cat-btn-sm">Hamoos</a>
+                  </div></td>
+                </tr>
+              {% endfor %}
+            </tbody></table>
+          </div>
+        {% else %}
+          <div class="cat-empty"><div class="cat-empty-icon" aria-hidden="true">+</div>Seidauk iha kategoria rendimentu.</div>
+        {% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

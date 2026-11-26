@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Hamoos Meta — Gastu no Poupa Osan{% endblock %}
+{% block nav_savings %}active{% endblock %}
+{% block page_title %}Hamoos Meta{% endblock %}
+{% block page_sub %}// Ita-boot los hakarak hamoos?{% endblock %}
+
+{% block content %}
+<style>
+  .sv-del { max-width: 520px; padding: 28px; border: 1px solid var(--border, #e4e7ec); border-radius: 14px; background: var(--surface, #fff); color: var(--text, #1d2939); box-shadow: 0 4px 14px rgba(16, 24, 40, .05); }
+  .sv-del h2 { margin: 0 0 8px; font-size: 1.1rem; }
+  .sv-del p { margin: 0 0 14px; color: var(--muted, #667085); font-size: .92rem; line-height: 1.6; }
+  .sv-del .lbl { display: inline-block; margin-bottom: 20px; padding: 8px 13px; border-radius: 9px; background: var(--surface-muted, #f6f7f9); font-weight: 700; }
+  .sv-del .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .sv-del .row form { margin: 0; }
+  .sv-del .b { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 20px; border: 1px solid transparent; border-radius: 10px; font: inherit; font-size: .9rem; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .sv-del .danger { background: #d92d20; color: #fff; }
+  .sv-del .danger:hover { background: #b42318; }
+  .sv-del .light { border-color: var(--border, #d0d5dd); background: var(--surface, #fff); color: var(--text, #1d2939); }
+</style>
+
+<section class="sv-del">
+  <h2>Hamoos meta ne'e?</h2>
+  <p>Istóriku tau osan mós hamoos hotu. Asaun ne'e la bele fila fali.</p>
+  <span class="lbl">{{ goal.name }} — $ {{ r.saved|floatformat:2 }} / $ {{ r.target|floatformat:2 }}</span>
+  <div class="row">
+    <form method="post">{% csrf_token %}<button type="submit" class="b danger">Sin, hamoos</button></form>
+    <a href="{% url 'savings:detail' goal.pk %}" class="b light">Lae, kansela</a>
+  </div>
+</section>
+{% endblock %}

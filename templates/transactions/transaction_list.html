@@ -1,0 +1,998 @@
+{% extends "base.html" %}
+
+{% block title %}Transaksaun — Gastu no Poupa Osan{% endblock %}
+{% block nav_transactions %}active{% endblock %}
+{% block page_title %}Transaksaun{% endblock %}
+{% block page_sub %}// Monitoriza no kontrola gastu no rendimentu{% endblock %}
+
+{% block content %}
+
+<style>
+  .tx-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .tx-page * {
+    box-sizing: border-box;
+  }
+
+  /* Estatístika */
+  .tx-page .tx-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .tx-page .tx-stat {
+    position: relative;
+    overflow: hidden;
+    padding: 22px;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 16px;
+    background: var(--surface, #fff);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .035);
+  }
+
+  .tx-page .tx-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .tx-page .tx-stat-label {
+    color: var(--muted, #6b7280);
+    font-size: .9rem;
+    font-weight: 600;
+  }
+
+  .tx-page .tx-stat-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    font-size: 21px;
+  }
+
+  .tx-page .income-icon {
+    color: #137547;
+    background: #e5f7ed;
+  }
+
+  .tx-page .expense-icon {
+    color: #b42318;
+    background: #feeceb;
+  }
+
+  .tx-page .balance-icon {
+    color: #175cd3;
+    background: #eaf2ff;
+  }
+
+  .tx-page .tx-stat-value {
+    overflow-wrap: anywhere;
+    font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+    font-weight: 750;
+    letter-spacing: -.045em;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tx-page .income-value {
+    color: #16804a;
+  }
+
+  .tx-page .expense-value {
+    color: #c43232;
+  }
+
+  .tx-page .balance-value {
+    color: var(--text, #175cd3);
+  }
+
+  .tx-page .tx-stat-caption {
+    margin-top: 8px;
+    color: var(--muted, #6b7280);
+    font-size: .8rem;
+  }
+
+  /* Seksaun */
+  .tx-page .tx-panel {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 16px;
+    background: var(--surface, #fff);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .025);
+  }
+
+  .tx-page .tx-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 20px 22px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+  }
+
+  .tx-page .tx-panel-title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 750;
+  }
+
+  .tx-page .tx-panel-subtitle {
+    margin-top: 5px;
+    color: var(--muted, #6b7280);
+    font-size: .85rem;
+    line-height: 1.5;
+  }
+
+  .tx-page .tx-panel-body {
+    padding: 22px;
+  }
+
+  /* Filtru */
+  .tx-page .tx-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .tx-page .tx-field {
+    min-width: 0;
+  }
+
+  .tx-page .tx-field label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text, #374151);
+    font-size: .86rem;
+    font-weight: 650;
+  }
+
+  .tx-page .tx-input {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 9px;
+    background: var(--surface, #fff);
+    color: var(--text, #111827);
+    font: inherit;
+    font-size: .9rem;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .tx-page .tx-input:focus {
+    outline: none;
+    border-color: #25865a;
+    box-shadow: 0 0 0 3px rgba(37, 134, 90, .12);
+  }
+
+  .tx-page .tx-filter-actions {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Botão */
+  .tx-page .tx-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 9px 15px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font: inherit;
+    font-size: .88rem;
+    font-weight: 650;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .2s, transform .2s, box-shadow .2s;
+  }
+
+  .tx-page .tx-btn:focus-visible {
+    outline: 3px solid #84adff;
+    outline-offset: 3px;
+  }
+
+  .tx-page .tx-btn-primary {
+    background: #18794e;
+    color: #fff;
+  }
+
+  .tx-page .tx-btn-primary:hover {
+    background: #12633f;
+    box-shadow: 0 3px 8px rgba(24, 121, 78, .18);
+    transform: translateY(-1px);
+  }
+
+  .tx-page .tx-btn-blue {
+    background: #175cd3;
+    color: #fff;
+  }
+
+  .tx-page .tx-btn-blue:hover {
+    background: #1849a9;
+  }
+
+  .tx-page .tx-btn-light {
+    border-color: var(--border, #d1d5db);
+    background: var(--surface, #fff);
+    color: var(--text, #374151);
+  }
+
+  .tx-page .tx-btn-light:hover {
+    background: var(--surface-muted, #f3f4f6);
+  }
+
+  .tx-page .tx-btn-danger {
+    border-color: #fecdca;
+    background: #fff3f2;
+    color: #b42318;
+  }
+
+  .tx-page .tx-btn-danger:hover {
+    background: #fee4e2;
+  }
+
+  .tx-page .tx-btn-sm {
+    min-height: 33px;
+    padding: 6px 10px;
+    font-size: .8rem;
+  }
+
+  .tx-page .tx-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .tx-page .tx-toolbar p {
+    margin: 0;
+    color: var(--muted, #6b7280);
+    font-size: .9rem;
+  }
+
+  /* Tabela */
+  .tx-page .tx-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tx-page .tx-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: .88rem;
+  }
+
+  .tx-page .tx-table th {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+    background: var(--surface-muted, #f9fafb);
+    color: var(--muted, #667085);
+    font-size: .76rem;
+    font-weight: 750;
+    letter-spacing: .045em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .tx-page .tx-table td {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border, #eaecf0);
+    color: var(--text, #344054);
+    vertical-align: middle;
+  }
+
+  .tx-page .tx-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .tx-page .tx-table tbody tr:hover {
+    background: var(--surface-muted, #fafafa);
+  }
+
+  .tx-page .tx-date {
+    white-space: nowrap;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tx-page .tx-category {
+    display: inline-flex;
+    align-items: center;
+    max-width: 220px;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: .78rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .tx-page .tx-category.income {
+    background: #e5f7ed;
+    color: #137547;
+  }
+
+  .tx-page .tx-category.expense {
+    background: #feeceb;
+    color: #b42318;
+  }
+
+  .tx-page .tx-note {
+    min-width: 140px;
+    max-width: 280px;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+  }
+
+  .tx-page .tx-amount {
+    white-space: nowrap;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tx-page .tx-amount.pos {
+    color: #16804a;
+  }
+
+  .tx-page .tx-amount.neg {
+    color: #c43232;
+  }
+
+  .tx-page .tx-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  /* Dadus mamuk */
+  .tx-page .tx-empty {
+    padding: 48px 20px;
+    text-align: center;
+  }
+
+  .tx-page .tx-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 16px;
+    border-radius: 16px;
+    background: var(--surface-muted, #f3f4f6);
+    font-size: 27px;
+  }
+
+  .tx-page .tx-empty h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+  }
+
+  .tx-page .tx-empty p {
+    max-width: 380px;
+    margin: 0 auto 20px;
+    color: var(--muted, #6b7280);
+    font-size: .9rem;
+    line-height: 1.7;
+  }
+
+  /* Pagination */
+  .tx-page .tx-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 17px 22px;
+    border-top: 1px solid var(--border, #e5e7eb);
+  }
+
+  .tx-page .tx-page-number {
+    color: var(--muted, #667085);
+    font-size: .86rem;
+    text-align: center;
+  }
+
+  .tx-page .tx-pager-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (max-width: 900px) {
+    .tx-page .tx-stats {
+      gap: 12px;
+    }
+
+    .tx-page .tx-stat {
+      padding: 17px;
+    }
+
+    .tx-page .tx-filter-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 600px) {
+    .tx-page {
+      gap: 18px;
+    }
+
+    .tx-page .tx-stats {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .tx-page .tx-stat {
+      padding: 17px 19px;
+    }
+
+    .tx-page .tx-stat-top {
+      margin-bottom: 10px;
+    }
+
+    .tx-page .tx-stat-value {
+      font-size: 1.65rem;
+    }
+
+    .tx-page .tx-panel-head,
+    .tx-page .tx-panel-body {
+      padding: 17px;
+    }
+
+    .tx-page .tx-filter-grid {
+      grid-template-columns: 1fr;
+      gap: 15px;
+    }
+
+    .tx-page .tx-filter-actions {
+      align-items: stretch;
+    }
+
+    .tx-page .tx-toolbar {
+      align-items: stretch;
+      flex-direction: column;
+    }
+
+    .tx-page .tx-toolbar .tx-btn {
+      width: 100%;
+    }
+
+    .tx-page .tx-pager {
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .tx-page .tx-pager-actions {
+      width: 100%;
+      justify-content: space-between;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tx-page *,
+    .tx-page *::before,
+    .tx-page *::after {
+      transition: none !important;
+    }
+  }
+
+  /* NEO BRUTALISM THEME OVERRIDES */
+  .tx-page {
+    --neo-ink: #171717;
+    --neo-paper: #fffdf5;
+    --neo-yellow: #ffe66d;
+    --neo-green: #b8f28b;
+    --neo-pink: #ff9ecb;
+    --neo-blue: #9edcff;
+    --neo-line: 3px solid var(--neo-ink);
+    color: var(--neo-ink);
+    gap: 26px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .tx-page .tx-stat,
+  .tx-page .tx-panel {
+    border: var(--neo-line);
+    border-radius: 5px;
+    background: var(--neo-paper);
+    box-shadow: 6px 6px 0 var(--neo-ink);
+  }
+
+  .tx-page .tx-stat {
+    padding: 23px;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+
+  .tx-page .tx-stat:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--neo-ink);
+  }
+
+  .tx-page .tx-stat-label,
+  .tx-page .tx-panel-title,
+  .tx-page .tx-field label {
+    color: var(--neo-ink);
+    font-weight: 800;
+  }
+
+  .tx-page .tx-stat-icon {
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    color: var(--neo-ink);
+    font-weight: 900;
+  }
+
+  .tx-page .income-icon { background: var(--neo-green); }
+  .tx-page .expense-icon { background: var(--neo-pink); }
+  .tx-page .balance-icon { background: var(--neo-blue); }
+
+  .tx-page .tx-stat-value {
+    color: var(--neo-ink);
+    font-weight: 900;
+    letter-spacing: -.055em;
+  }
+
+  .tx-page .income-value,
+  .tx-page .expense-value,
+  .tx-page .balance-value { color: var(--neo-ink); }
+
+  .tx-page .tx-stat-caption,
+  .tx-page .tx-panel-subtitle,
+  .tx-page .tx-toolbar p,
+  .tx-page .tx-page-number {
+    color: #454545;
+  }
+
+  .tx-page .tx-panel {
+    overflow: hidden;
+  }
+
+  .tx-page .tx-panel-head {
+    border-bottom: var(--neo-line);
+    background: var(--neo-yellow);
+    padding: 21px 23px;
+  }
+
+  .tx-page .tx-panel-title {
+    font-size: 1.12rem;
+    letter-spacing: -.025em;
+  }
+
+  .tx-page .tx-panel-body { padding: 23px; }
+
+  .tx-page .tx-input {
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--neo-ink);
+    box-shadow: 3px 3px 0 var(--neo-ink);
+    transition: box-shadow .15s ease, transform .15s ease;
+  }
+
+  .tx-page .tx-input:focus {
+    outline: 2px solid transparent;
+    border-color: var(--neo-ink);
+    box-shadow: 5px 5px 0 var(--neo-ink);
+    transform: translate(-1px, -1px);
+  }
+
+  .tx-page .tx-btn {
+    min-height: 42px;
+    padding: 9px 16px;
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    color: var(--neo-ink);
+    font-weight: 800;
+    box-shadow: 3px 3px 0 var(--neo-ink);
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+
+  .tx-page .tx-btn:hover {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--neo-ink);
+  }
+
+  .tx-page .tx-btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: none;
+  }
+
+  .tx-page .tx-btn-primary { background: var(--neo-green); }
+  .tx-page .tx-btn-primary:hover { background: #a3e975; }
+  .tx-page .tx-btn-blue { background: var(--neo-blue); }
+  .tx-page .tx-btn-blue:hover { background: #7bcfff; }
+  .tx-page .tx-btn-light { background: #fff; }
+  .tx-page .tx-btn-light:hover { background: var(--neo-yellow); }
+  .tx-page .tx-btn-danger { background: var(--neo-pink); }
+  .tx-page .tx-btn-danger:hover { background: #ff82bb; }
+
+  .tx-page .tx-toolbar {
+    align-items: center;
+    padding: 3px 2px;
+  }
+
+  .tx-page .tx-toolbar p {
+    font-weight: 650;
+    line-height: 1.6;
+  }
+
+  .tx-page .tx-table th {
+    border-bottom: var(--neo-line);
+    background: var(--neo-blue);
+    color: var(--neo-ink);
+    font-weight: 900;
+    letter-spacing: .06em;
+  }
+
+  .tx-page .tx-table td {
+    border-bottom: 2px solid var(--neo-ink);
+    color: var(--neo-ink);
+  }
+
+  .tx-page .tx-table tbody tr:last-child td { border-bottom: none; }
+  .tx-page .tx-table tbody tr:hover { background: #fff4bd; }
+
+  .tx-page .tx-category {
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    color: var(--neo-ink);
+    font-weight: 800;
+  }
+
+  .tx-page .tx-category.income { background: var(--neo-green); color: var(--neo-ink); }
+  .tx-page .tx-category.expense { background: var(--neo-pink); color: var(--neo-ink); }
+
+  .tx-page .tx-amount { color: var(--neo-ink); font-weight: 900; }
+  .tx-page .tx-amount.pos,
+  .tx-page .tx-amount.neg { color: var(--neo-ink); }
+
+  .tx-page .tx-empty-icon {
+    border: 2px solid var(--neo-ink);
+    border-radius: 4px;
+    background: var(--neo-yellow);
+    box-shadow: 4px 4px 0 var(--neo-ink);
+  }
+
+  .tx-page .tx-pager {
+    border-top: var(--neo-line);
+    background: #fff9d8;
+  }
+
+  @media (max-width: 600px) {
+    .tx-page .tx-stat,
+    .tx-page .tx-panel { box-shadow: 4px 4px 0 var(--neo-ink); }
+
+    .tx-page .tx-panel-head,
+    .tx-page .tx-panel-body { padding: 17px; }
+
+    .tx-page .tx-toolbar { gap: 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tx-page .tx-stat,
+    .tx-page .tx-btn,
+    .tx-page .tx-input { transition: none !important; }
+  }
+
+</style>
+
+<div class="tx-page">
+
+  <!-- Estatístika -->
+  <section class="tx-stats" aria-label="Rezumu finanseiru">
+
+    <article class="tx-stat">
+      <div class="tx-stat-top">
+        <span class="tx-stat-label">Rendimentu</span>
+        <span class="tx-stat-icon income-icon" aria-hidden="true">↙</span>
+      </div>
+
+      <div class="tx-stat-value income-value">
+        $ {{ total_income|floatformat:2 }}
+      </div>
+
+      <p class="tx-stat-caption">Osan ne'ebé tama</p>
+    </article>
+
+    <article class="tx-stat">
+      <div class="tx-stat-top">
+        <span class="tx-stat-label">Gastu</span>
+        <span class="tx-stat-icon expense-icon" aria-hidden="true">↗</span>
+      </div>
+
+      <div class="tx-stat-value expense-value">
+        $ {{ total_expense|floatformat:2 }}
+      </div>
+
+      <p class="tx-stat-caption">Osan ne'ebé sai</p>
+    </article>
+
+    <article class="tx-stat">
+      <div class="tx-stat-top">
+        <span class="tx-stat-label">Saldu</span>
+        <span class="tx-stat-icon balance-icon" aria-hidden="true">◈</span>
+      </div>
+
+      <div class="tx-stat-value balance-value">
+        $ {{ balance|floatformat:2 }}
+      </div>
+
+      <p class="tx-stat-caption">Rendimentu menus gastu</p>
+    </article>
+
+  </section>
+
+  <!-- Filtru transaksaun -->
+  <section class="tx-panel">
+
+    <header class="tx-panel-head">
+      <div>
+        <h2 class="tx-panel-title">Filtru Transaksaun</h2>
+        <p class="tx-panel-subtitle">
+          Buka no organiza transaksaun tuir ita nia nesesidade.
+        </p>
+      </div>
+    </header>
+
+    <div class="tx-panel-body">
+      <form method="get">
+
+        <div class="tx-filter-grid">
+
+          <div class="tx-field">
+            <label for="q">Buka transaksaun</label>
+            <input
+              class="tx-input"
+              type="text"
+              id="q"
+              name="q"
+              value="{{ f.q }}"
+              placeholder="Nota ka kategoria"
+            >
+          </div>
+
+          <div class="tx-field">
+            <label for="type">Tipu transaksaun</label>
+            <select class="tx-input" id="type" name="type">
+              <option value="">Hotu-hotu</option>
+              <option value="expense" {% if f.type == 'expense' %}selected{% endif %}>Gastu</option>
+              <option value="income" {% if f.type == 'income' %}selected{% endif %}>Rendimentu</option>
+            </select>
+          </div>
+
+          <div class="tx-field">
+            <label for="category">Kategoria</label>
+            <select class="tx-input" id="category" name="category">
+              <option value="">Kategoria hotu</option>
+
+              {% for c in categories %}
+                <option
+                  value="{{ c.id }}"
+                  {% if f.category == c.id|stringformat:"s" %}selected{% endif %}
+                >
+                  {{ c.name }} ({{ c.get_type_display }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="tx-field">
+            <label for="date_from">Husi data</label>
+            <input
+              class="tx-input"
+              type="date"
+              id="date_from"
+              name="date_from"
+              value="{{ f.date_from }}"
+            >
+          </div>
+
+          <div class="tx-field">
+            <label for="date_to">To'o data</label>
+            <input
+              class="tx-input"
+              type="date"
+              id="date_to"
+              name="date_to"
+              value="{{ f.date_to }}"
+            >
+          </div>
+
+          <div class="tx-filter-actions">
+            <button type="submit" class="tx-btn tx-btn-blue">
+              <span aria-hidden="true">⌕</span>
+              Filtru
+            </button>
+
+            {% if has_filter %}
+              <a
+                href="{% url 'transactions:list' %}"
+                class="tx-btn tx-btn-light"
+              >
+                Reset
+              </a>
+            {% endif %}
+          </div>
+
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- Aumenta transaksaun -->
+  <div class="tx-toolbar">
+    <p>
+      Kontrola ita nia osan ho rejistu transaksaun ne'ebé atualizadu.
+    </p>
+
+    <a href="{% url 'transactions:create' %}"
+       class="tx-btn tx-btn-primary">
+      <span aria-hidden="true">+</span>
+      Aumenta Transaksaun
+    </a>
+  </div>
+
+  <!-- Lista transaksaun -->
+  <section class="tx-panel">
+
+    <header class="tx-panel-head">
+      <div>
+        <h2 class="tx-panel-title">Lista Transaksaun</h2>
+        <p class="tx-panel-subtitle">
+          {{ page_obj.paginator.count }} transaksaun hetan.
+        </p>
+      </div>
+    </header>
+
+    {% if page_obj.object_list %}
+
+      <div class="tx-table-wrap">
+        <table class="tx-table">
+
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Kategoria</th>
+              <th scope="col">Nota</th>
+              <th scope="col">Montante</th>
+              <th scope="col" style="text-align:right">Asaun</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for t in page_obj %}
+              <tr>
+
+                <td class="tx-date">
+                  {{ t.date|date:"d/m/Y" }}
+                </td>
+
+                <td>
+                  <span class="tx-category {{ t.type }}">
+                    {{ t.category.name }}
+                  </span>
+                </td>
+
+                <td class="tx-note">
+                  {{ t.note|default:"—" }}
+                </td>
+
+                <td>
+                  <span class="tx-amount {% if t.type == 'income' %}pos{% else %}neg{% endif %}">
+                    {% if t.type == 'income' %}+{% else %}−{% endif %} $ {{ t.amount|floatformat:2 }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="tx-actions">
+
+                    <a
+                      href="{% url 'transactions:update' t.pk %}"
+                      class="tx-btn tx-btn-blue tx-btn-sm"
+                      aria-label="Edita transaksaun"
+                    >
+                      Edita
+                    </a>
+
+                    <a
+                      href="{% url 'transactions:delete' t.pk %}"
+                      class="tx-btn tx-btn-danger tx-btn-sm"
+                      aria-label="Hamoos transaksaun"
+                    >
+                      Hamoos
+                    </a>
+
+                  </div>
+                </td>
+
+              </tr>
+            {% endfor %}
+          </tbody>
+
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="tx-pager" aria-label="Navegasaun pájina">
+
+          <div class="tx-pager-actions">
+
+            {% if page_obj.has_previous %}
+              <a
+                class="tx-btn tx-btn-light"
+                href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}"
+              >
+                ← Kotuk
+              </a>
+            {% endif %}
+
+            {% if page_obj.has_next %}
+              <a
+                class="tx-btn tx-btn-light"
+                href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}"
+              >
+                Tuir →
+              </a>
+            {% endif %}
+
+          </div>
+
+          <span class="tx-page-number">
+            Pájina {{ page_obj.number }} husi {{ page_obj.paginator.num_pages }}
+          </span>
+
+        </nav>
+      {% endif %}
+
+    {% else %}
+
+      <div class="tx-empty">
+
+        <div class="tx-empty-icon" aria-hidden="true">▤</div>
+
+        <h3>Seidauk iha transaksaun</h3>
+
+        <p>
+          Dadus transaksaun seidauk iha ka la iha rezultadu ne'ebé
+          tuir ita nia filtru. Ita bele aumenta transaksaun foun
+          ka muda filtru atu buka fali.
+        </p>
+
+        <a
+          href="{% url 'transactions:create' %}"
+          class="tx-btn tx-btn-primary"
+        >
+          + Aumenta Transaksaun
+        </a>
+
+      </div>
+
+    {% endif %}
+
+  </section>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,342 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} — Gastu no Poupa Osan{% endblock %}
+{% block nav_transactions %}active{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_sub %}// Hatama no jere detallu transaksaun{% endblock %}
+
+{% block content %}
+
+<style>
+  .transaction-form {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto 32px;
+  }
+
+  .transaction-form .form-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 24px;
+    border-bottom: 1px solid var(--border, #e5e7eb);
+  }
+
+  .transaction-form .form-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #e8f5ed;
+    color: #18794e;
+    font-size: 23px;
+  }
+
+  .transaction-form .form-heading h2 {
+    margin: 0 0 6px;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .transaction-form .form-heading p {
+    margin: 0;
+    color: var(--muted, #6b7280);
+    font-size: .9rem;
+    line-height: 1.6;
+  }
+
+  .transaction-form .form-body {
+    padding: 24px;
+  }
+
+  .transaction-form .form-intro {
+    margin-bottom: 22px;
+    color: var(--muted, #6b7280);
+    font-size: .9rem;
+    line-height: 1.7;
+  }
+
+  .transaction-form .field {
+    margin-bottom: 22px;
+  }
+
+  .transaction-form .field label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text, #1f2937);
+    font-size: .9rem;
+    font-weight: 650;
+  }
+
+  .transaction-form .field input,
+  .transaction-form .field select,
+  .transaction-form .field textarea {
+    display: block;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 13px;
+    border: 1px solid var(--border, #d1d5db);
+    border-radius: 10px;
+    background: var(--surface, #fff);
+    color: var(--text, #111827);
+    font: inherit;
+    font-size: .95rem;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .transaction-form .field textarea {
+    min-height: 110px;
+    resize: vertical;
+  }
+
+  .transaction-form .field input:focus,
+  .transaction-form .field select:focus,
+  .transaction-form .field textarea:focus {
+    outline: none;
+    border-color: #25865a;
+    box-shadow: 0 0 0 3px rgba(37, 134, 90, .13);
+  }
+
+  .transaction-form .field input[type="checkbox"],
+  .transaction-form .field input[type="radio"] {
+    display: inline-block;
+    width: auto;
+    min-height: auto;
+    margin-right: 8px;
+    accent-color: #25865a;
+  }
+
+  .transaction-form .field .helptext,
+  .transaction-form .field .help-text {
+    display: block;
+    margin-top: 7px;
+    color: var(--muted, #6b7280);
+    font-size: .82rem;
+    line-height: 1.6;
+  }
+
+  .transaction-form .field-error {
+    margin-top: 8px;
+    color: #b42318;
+    font-size: .85rem;
+    font-weight: 500;
+    line-height: 1.5;
+  }
+
+  .transaction-form .error-summary {
+    margin-bottom: 22px;
+    padding: 14px 16px;
+    border: 1px solid #f1b8b5;
+    border-radius: 10px;
+    background: #fff3f2;
+    color: #912018;
+    font-size: .9rem;
+    line-height: 1.6;
+  }
+
+  .transaction-form .error-summary strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .transaction-form .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border, #e5e7eb);
+  }
+
+  .transaction-form .form-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 11px 20px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-size: .92rem;
+    font-weight: 650;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background .2s, transform .2s, box-shadow .2s;
+  }
+
+  .transaction-form .btn-primary {
+    background: #18794e;
+    color: #fff;
+  }
+
+  .transaction-form .btn-primary:hover {
+    background: #12633f;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(24, 121, 78, .16);
+  }
+
+  .transaction-form .btn-secondary {
+    border-color: var(--border, #d1d5db) !important;
+    background: var(--surface, #fff);
+    color: var(--text, #374151);
+  }
+
+  .transaction-form .btn-secondary:hover {
+    background: var(--surface-muted, #f3f4f6);
+  }
+
+  .transaction-form .category-help {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 22px;
+    padding: 14px 16px;
+    border: 1px solid var(--border, #e5e7eb);
+    border-radius: 10px;
+    background: var(--surface-muted, #f9fafb);
+    color: var(--muted, #6b7280);
+    font-size: .88rem;
+    line-height: 1.7;
+  }
+
+  .transaction-form .category-help a {
+    color: #18794e;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .transaction-form .category-help a:hover {
+    text-decoration: underline;
+  }
+
+  .transaction-form .required-note {
+    margin-top: 14px;
+    color: var(--muted, #6b7280);
+    font-size: .8rem;
+  }
+
+  .transaction-form [aria-invalid="true"] {
+    border-color: #d92d20 !important;
+  }
+
+  @media (max-width: 600px) {
+    .transaction-form .form-heading {
+      padding: 18px;
+    }
+
+    .transaction-form .form-body {
+      padding: 18px;
+    }
+
+    .transaction-form .form-actions {
+      flex-direction: column;
+    }
+
+    .transaction-form .form-actions .btn {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .transaction-form *,
+    .transaction-form *::before,
+    .transaction-form *::after {
+      transition: none !important;
+    }
+  }
+</style>
+
+<section class="card form-narrow transaction-form">
+
+  <header class="form-heading">
+    <div class="form-icon" aria-hidden="true">↗</div>
+
+    <div>
+      <h2>Formuláriu Transaksaun</h2>
+      <p>
+        Prienxe informasaun tuir transaksaun ne'ebé ita hakarak rejista.
+        Verifika fali dadus molok rai.
+      </p>
+    </div>
+  </header>
+
+  <div class="form-body">
+
+    <p class="form-intro">
+      Favor prienxe kampu sira iha kraik. Dadus ne'ebé ita hatama sei
+      uza atu ajuda jere gastu no poupança osan.
+    </p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="error-summary" role="alert" aria-live="polite">
+          <strong>La konsege rai transaksaun.</strong>
+          {{ form.non_field_errors }}
+        </div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="field">
+
+          <label for="{{ field.id_for_label }}">
+            {{ field.label }}
+            {% if field.field.required %}
+              <span aria-label="obrigatóriu">*</span>
+            {% endif %}
+          </label>
+
+          {{ field }}
+
+          {% if field.help_text %}
+            <small class="helptext">
+              {{ field.help_text }}
+            </small>
+          {% endif %}
+
+          {% for error in field.errors %}
+            <div class="field-error" role="alert">
+              {{ error }}
+            </div>
+          {% endfor %}
+
+        </div>
+      {% endfor %}
+
+      <p class="required-note">
+        * Kampu obrigatóriu
+      </p>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">
+          <span aria-hidden="true">✓</span>
+          Rai Transaksaun
+        </button>
+
+        <a href="{% url 'transactions:list' %}"
+           class="btn btn-secondary">
+          <span aria-hidden="true">←</span>
+          Kansela
+        </a>
+      </div>
+
+    </form>
+
+    <div class="category-help">
+      <span aria-hidden="true">ℹ</span>
+      <span>Presiza kategoria foun?</span>
+
+      <a href="{% url 'transactions:category_create' %}">
+        Kria kategoria iha ne'e →
+      </a>
+    </div>
+
+  </div>
+</section>
+
+{% endblock %}
